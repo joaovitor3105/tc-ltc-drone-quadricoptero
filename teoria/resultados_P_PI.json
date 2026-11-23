@@ -1,0 +1,305 @@
+{
+  "metadados": {
+    "tema": "Tema 1 — Drone Quadricóptero (Eixo de Pitch)",
+    "planta": "G(s) = 40/s^2",
+    "inercia_pitch_kg_m2": 0.025,
+    "convencao_sinais": "I * theta'' = Tc_aplicado + T_pert (idêntica à Seção 1, itens 1-10)",
+    "referencia_deg": 10.0,
+    "referencia_rad": 0.174533,
+    "perturbacao_Nm": 0.05,
+    "tempo_perturbacao_s": 4.0,
+    "tempo_total_s": 10.0,
+    "saturacao_torque_hover_Nm": 2.943,
+    "limites_empuxo_motor_N": [
+      0.0,
+      8.0
+    ],
+    "empuxo_hover_motor_N": 3.67875,
+    "requisitos": {
+      "t_r_max_s": 0.8,
+      "t_s_max_s": 2.0,
+      "M_p_max_pct": 10.0,
+      "e_ss_max_deg": 0.5,
+      "MF_min_deg": 45.0
+    }
+  },
+  "configuracoes": [
+    {
+      "id": "P_K0.1",
+      "controlador": "P",
+      "rotulo": "P (K_P = 0.1)",
+      "ganhos": {
+        "K_P": 0.1,
+        "K_I": 0.0,
+        "K_D": 0.0
+      },
+      "estabilidade": "marginalmente estável",
+      "polos_malha_fechada": [
+        "+0.0000 + j2.0000",
+        "+0.0000 - j2.0000"
+      ],
+      "polos_numericos": [
+        {
+          "real": 0.0,
+          "imag": 2.0
+        },
+        {
+          "real": 0.0,
+          "imag": -2.0
+        }
+      ],
+      "wn_rad_s": 2.0,
+      "zeta": 0.0,
+      "periodo_oscilacao_s": 3.1416,
+      "t_r_s": 0.5098,
+      "t_r_observacao": "1º cruzamento 10%-90% de oscilação permanente não amortecida",
+      "t_s_s": "não se aplica",
+      "M_p_pct": 100.0,
+      "e_ss_deg": "não se aplica",
+      "e_ss_observacao": "oscilação permanente entre 0° e 20° (média de |e| em [3,5; 4,0) s = 3.54°)",
+      "margem_ganho_dB": "não se aplica",
+      "margem_ganho_observacao": "fase identicamente -180° para todo w > 0 (não há cruzamento de fase)",
+      "margem_fase_deg": 0.0,
+      "omega_cg_rad_s": 2.0,
+      "omega_cf_rad_s": "não se aplica",
+      "torque_max_solicitado_degrau_Nm": 0.01745,
+      "torque_max_solicitado_total_Nm": 0.1005,
+      "torque_max_aplicado_Nm": 0.1005,
+      "saturacao_ocorre": false,
+      "instante_primeira_saturacao_s": null,
+      "empuxo_motor_min_N": 3.5531,
+      "empuxo_motor_max_N": 3.8044,
+      "perturbacao_deslocamento_centro_deg": 28.6479,
+      "perturbacao_novo_centro_deg": 38.6479,
+      "perturbacao_amplitude_pos_deg": 28.9368,
+      "t_rec_s": "não se aplica",
+      "e_fim_deg": "não se aplica",
+      "atende_requisitos": false,
+      "motivo_reprovacao": "Amortecimento nulo (zeta = 0) para todo K > 0; oscilação perpétua de 0° a 20° (M_p = 100%, MF = 0°); sem recuperação após perturbação."
+    },
+    {
+      "id": "P_K0.4",
+      "controlador": "P",
+      "rotulo": "P (K_P = 0.4)",
+      "ganhos": {
+        "K_P": 0.4,
+        "K_I": 0.0,
+        "K_D": 0.0
+      },
+      "estabilidade": "marginalmente estável",
+      "polos_malha_fechada": [
+        "+0.0000 + j4.0000",
+        "+0.0000 - j4.0000"
+      ],
+      "polos_numericos": [
+        {
+          "real": 0.0,
+          "imag": 4.0
+        },
+        {
+          "real": 0.0,
+          "imag": -4.0
+        }
+      ],
+      "wn_rad_s": 4.0,
+      "zeta": 0.0,
+      "periodo_oscilacao_s": 1.5708,
+      "t_r_s": 0.2549,
+      "t_r_observacao": "1º cruzamento 10%-90% de oscilação permanente não amortecida",
+      "t_s_s": "não se aplica",
+      "M_p_pct": 100.0,
+      "e_ss_deg": "não se aplica",
+      "e_ss_observacao": "oscilação permanente entre 0° e 20° (média de |e| em [3,5; 4,0) s = 6.48°)",
+      "margem_ganho_dB": "não se aplica",
+      "margem_ganho_observacao": "fase identicamente -180° para todo w > 0 (não há cruzamento de fase)",
+      "margem_fase_deg": 0.0,
+      "omega_cg_rad_s": 4.0,
+      "omega_cf_rad_s": "não se aplica",
+      "torque_max_solicitado_degrau_Nm": 0.06981,
+      "torque_max_solicitado_total_Nm": 0.07623,
+      "torque_max_aplicado_Nm": 0.07623,
+      "saturacao_ocorre": false,
+      "instante_primeira_saturacao_s": null,
+      "empuxo_motor_min_N": 3.5835,
+      "empuxo_motor_max_N": 3.774,
+      "perturbacao_deslocamento_centro_deg": 7.162,
+      "perturbacao_novo_centro_deg": 17.162,
+      "perturbacao_amplitude_pos_deg": 3.7576,
+      "t_rec_s": "não se aplica",
+      "e_fim_deg": "não se aplica",
+      "atende_requisitos": false,
+      "motivo_reprovacao": "Amortecimento nulo (zeta = 0) para todo K > 0; oscilação perpétua de 0° a 20° (M_p = 100%, MF = 0°); sem recuperação após perturbação."
+    },
+    {
+      "id": "P_K1.0",
+      "controlador": "P",
+      "rotulo": "P (K_P = 1.0)",
+      "ganhos": {
+        "K_P": 1.0,
+        "K_I": 0.0,
+        "K_D": 0.0
+      },
+      "estabilidade": "marginalmente estável",
+      "polos_malha_fechada": [
+        "+0.0000 + j6.3246",
+        "+0.0000 - j6.3246"
+      ],
+      "polos_numericos": [
+        {
+          "real": 0.0,
+          "imag": 6.324555
+        },
+        {
+          "real": 0.0,
+          "imag": -6.324555
+        }
+      ],
+      "wn_rad_s": 6.3246,
+      "zeta": 0.0,
+      "periodo_oscilacao_s": 0.9935,
+      "t_r_s": 0.1612,
+      "t_r_observacao": "1º cruzamento 10%-90% de oscilação permanente não amortecida",
+      "t_s_s": "não se aplica",
+      "M_p_pct": 100.0,
+      "e_ss_deg": "não se aplica",
+      "e_ss_observacao": "oscilação permanente entre 0° e 20° (média de |e| em [3,5; 4,0) s = 6.39°)",
+      "margem_ganho_dB": "não se aplica",
+      "margem_ganho_observacao": "fase identicamente -180° para todo w > 0 (não há cruzamento de fase)",
+      "margem_fase_deg": 0.0,
+      "omega_cg_rad_s": 6.3246,
+      "omega_cf_rad_s": "não se aplica",
+      "torque_max_solicitado_degrau_Nm": 0.17453,
+      "torque_max_solicitado_total_Nm": 0.274,
+      "torque_max_aplicado_Nm": 0.274,
+      "saturacao_ocorre": false,
+      "instante_primeira_saturacao_s": null,
+      "empuxo_motor_min_N": 3.3362,
+      "empuxo_motor_max_N": 4.0213,
+      "perturbacao_deslocamento_centro_deg": 2.8648,
+      "perturbacao_novo_centro_deg": 12.8648,
+      "perturbacao_amplitude_pos_deg": 12.8343,
+      "t_rec_s": "não se aplica",
+      "e_fim_deg": "não se aplica",
+      "atende_requisitos": false,
+      "motivo_reprovacao": "Amortecimento nulo (zeta = 0) para todo K > 0; oscilação perpétua de 0° a 20° (M_p = 100%, MF = 0°); sem recuperação após perturbação."
+    },
+    {
+      "id": "PI_Kp0.4_Ki0.2",
+      "controlador": "PI",
+      "rotulo": "PI (K_P = 0.4, K_I = 0.2)",
+      "ganhos": {
+        "K_P": 0.4,
+        "K_I": 0.2,
+        "K_D": 0.0
+      },
+      "zero_controlador_rad_s": -0.5,
+      "centroide_lgr_s_inv": 0.25,
+      "estabilidade": "instável",
+      "polos_malha_fechada": [
+        "+0.2463 + j4.0227",
+        "+0.2463 - j4.0227",
+        "-0.4925"
+      ],
+      "polos_numericos": [
+        {
+          "real": 0.246266,
+          "imag": 4.022678
+        },
+        {
+          "real": 0.246266,
+          "imag": -4.022678
+        },
+        {
+          "real": -0.492532,
+          "imag": 0.0
+        }
+      ],
+      "wn_rad_s": "não se aplica",
+      "zeta": "não se aplica",
+      "periodo_oscilacao_s": "não se aplica",
+      "t_r_s": "não se aplica",
+      "t_s_s": "não se aplica",
+      "M_p_pct": "não se aplica",
+      "e_ss_deg": "não se aplica",
+      "margem_ganho_dB": "não se aplica",
+      "margem_ganho_observacao": "fase estritamente em (-270°, -180°); nunca cruza -180°",
+      "margem_fase_deg": -7.1,
+      "omega_cg_rad_s": 4.0154,
+      "omega_cf_rad_s": "não se aplica",
+      "torque_max_solicitado_degrau_Nm": 0.18408,
+      "torque_max_solicitado_total_Nm": 0.562,
+      "torque_max_solicitado_linear_Nm": 0.562,
+      "torque_max_aplicado_Nm": 0.562,
+      "saturacao_ocorre": false,
+      "instante_primeira_saturacao_s": null,
+      "empuxo_motor_min_N": 2.9762,
+      "empuxo_motor_max_N": 4.3813,
+      "theta_max_linear_10s_deg": 87.92,
+      "theta_max_saturado_10s_deg": 87.92,
+      "perturbacao_deslocamento_centro_deg": "não se aplica",
+      "t_rec_s": "não se aplica",
+      "e_fim_deg": "não se aplica",
+      "atende_requisitos": false,
+      "motivo_reprovacao": "Termo s² ausente na equação característica s³ + 40K_P s + 40K_I = 0 -> 2 polos no SPD por Routh-Hurwitz para quaisquer K_P, K_I > 0 (MF < 0°; divergência exponencial e integral windup sob saturação)."
+    },
+    {
+      "id": "PI_Kp1.0_Ki1.0",
+      "controlador": "PI",
+      "rotulo": "PI (K_P = 1.0, K_I = 1.0)",
+      "ganhos": {
+        "K_P": 1.0,
+        "K_I": 1.0,
+        "K_D": 0.0
+      },
+      "zero_controlador_rad_s": -1.0,
+      "centroide_lgr_s_inv": 0.5,
+      "estabilidade": "instável",
+      "polos_malha_fechada": [
+        "+0.4884 + j6.3809",
+        "+0.4884 - j6.3809",
+        "-0.9767"
+      ],
+      "polos_numericos": [
+        {
+          "real": 0.488353,
+          "imag": 6.380867
+        },
+        {
+          "real": 0.488353,
+          "imag": -6.380867
+        },
+        {
+          "real": -0.976707,
+          "imag": 0.0
+        }
+      ],
+      "wn_rad_s": "não se aplica",
+      "zeta": "não se aplica",
+      "periodo_oscilacao_s": "não se aplica",
+      "t_r_s": "não se aplica",
+      "t_s_s": "não se aplica",
+      "M_p_pct": "não se aplica",
+      "e_ss_deg": "não se aplica",
+      "margem_ganho_dB": "não se aplica",
+      "margem_ganho_observacao": "fase estritamente em (-270°, -180°); nunca cruza -180°",
+      "margem_fase_deg": -8.93,
+      "omega_cg_rad_s": 6.3632,
+      "omega_cf_rad_s": "não se aplica",
+      "torque_max_solicitado_degrau_Nm": 1.21,
+      "torque_max_solicitado_total_Nm": 37.6515,
+      "torque_max_solicitado_linear_Nm": 22.4711,
+      "torque_max_aplicado_Nm": 2.943,
+      "saturacao_ocorre": true,
+      "instante_primeira_saturacao_s": 5.867,
+      "empuxo_motor_min_N": 0.0,
+      "empuxo_motor_max_N": 7.3575,
+      "theta_max_linear_10s_deg": 1235.65,
+      "theta_max_saturado_10s_deg": 1638.99,
+      "perturbacao_deslocamento_centro_deg": "não se aplica",
+      "t_rec_s": "não se aplica",
+      "e_fim_deg": "não se aplica",
+      "atende_requisitos": false,
+      "motivo_reprovacao": "Termo s² ausente na equação característica s³ + 40K_P s + 40K_I = 0 -> 2 polos no SPD por Routh-Hurwitz para quaisquer K_P, K_I > 0 (MF < 0°; divergência exponencial e integral windup sob saturação)."
+    }
+  ]
+}
