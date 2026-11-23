@@ -180,8 +180,8 @@ Todos os 4 critérios da resposta ao degrau são avaliados **exclusivamente na j
    **Aprovação:** ambos $t_{10}$ e $t_{90}$ existem em $J_{\text{degrau}}$ **e** $t_r \le 0{,}80\text{ s}$.
 
 2. **Tempo de acomodação ($t_s$):**
-   $$t_s = \max\big\{t \in J_{\text{degrau}} : |\theta(t) - 10{,}0^\circ| > 0{,}20^\circ\big\}$$
-   *(último instante em $[0,\; 4)\text{ s}$ em que $\theta(t)$ permanece fora de $[9{,}80^\circ;\; 10{,}20^\circ]$; se a última amostra de $J_{\text{degrau}}$ ainda estiver fora da faixa, define-se $t_s = \text{None}$ → `FAIL`).*  
+   $$t_s = \min\big\{t_k \in J_{\text{degrau}} : |\theta(t_j) - 10{,}0^\circ| \le 0{,}20^\circ \;\forall\, t_j \in J_{\text{degrau}},\; t_j \ge t_k\big\}$$
+   *(primeiro instante amostrado garantidamente dentro de $[9{,}80^\circ;\; 10{,}20^\circ]$ após a última saída da faixa em $[0,\; 4)\text{ s}$ — isto é, $t_{\text{últ.\ fora} + 1}$, definição discreta conservadora alinhada a `simulador/modelo.py`; se a última amostra de $J_{\text{degrau}}$ ainda estiver fora da faixa, define-se $t_s = \text{None}$ → `FAIL`).*  
    **Aprovação:** $t_s$ definido **e** $t_s \le 2{,}00\text{ s}$.
 
 3. **Máximo sobressinal ($M_p$):**
@@ -194,8 +194,9 @@ Todos os 4 critérios da resposta ao degrau são avaliados **exclusivamente na j
 
 5. **Recuperação da perturbação ($t_{\text{rec}}$ e $e_{\text{fim}}$) — critério objetivo proposto:**
    Na janela pós-perturbação $J_{\text{pert}} = \{t_k : 4{,}0\text{ s} \le t_k \le 10{,}0\text{ s}\}$, define-se:
-   $$t_{\text{rec}} = \begin{cases} 0{,}0\text{ s}, & \text{se } |\theta(t) - 10{,}0^\circ| \le 0{,}20^\circ \;\forall t \in J_{\text{pert}} \\[4pt] \max\{t \in J_{\text{pert}} : |\theta(t) - 10{,}0^\circ| > 0{,}20^\circ\} - 4{,}0\text{ s}, & \text{se } \theta(10\text{ s}) \in \mathcal{B}_{2\%} \\[4pt] \text{None}, & \text{caso contrário} \end{cases}$$
+   $$t_{\text{rec}} = \begin{cases} 0{,}0\text{ s}, & \text{se } |\theta(t_k) - 10{,}0^\circ| \le 0{,}20^\circ \;\forall t_k \in J_{\text{pert}} \\[4pt] \min\{t_k \in J_{\text{pert}} : |\theta(t_j) - 10{,}0^\circ| \le 0{,}20^\circ \;\forall t_j \ge t_k\} - 4{,}0\text{ s}, & \text{se } \theta(10\text{ s}) \in \mathcal{B}_{2\%} \\[4pt] \text{None}, & \text{caso contrário} \end{cases}$$
    $$e_{\text{fim}} = \big|10{,}0^\circ - \theta(10{,}0\text{ s})\big|$$
+   *(alinhado à mesma definição discreta conservadora de `simulador/modelo.py`: primeiro instante após a última saída da faixa $\pm 2\%$ em que $\theta$ entra e permanece dentro de $[9{,}80^\circ;\; 10{,}20^\circ]$).*  
    **Aprovação:** $t_{\text{rec}}$ definido, $t_{\text{rec}} \le 2{,}00\text{ s}$ (ou seja, $\theta$ retorna e permanece na faixa $\pm 2\%$ até $t = 6{,}0\text{ s}$) **e** $e_{\text{fim}} \le 0{,}50^\circ$.  
    *Coerência com o enunciado:* a Seção 1.1 (item 5) pede explicitamente o *"tempo de recuperação após uma perturbação"*, e o critério de $\le 2{,}00\text{ s}$ na faixa de $\pm 2\%$ espelha exatamente o requisito de acomodação do degrau, somado à verificação de rejeição em regime ($e_{\text{fim}} \le 0{,}50^\circ$).
 
@@ -272,28 +273,34 @@ Para manter taxa fluida ($\ge 30\text{ FPS}$) em sincronia com a animação do d
 
 3. **Importação de constantes:** todas as referências físicas e metas de desempenho devem ser importadas diretamente de `simulador.parametros` — nunca duplicadas em `simulador/graficos.py`.
 
-### 6.2 Contrato de Dados Esperado do Backend (Issue #9 — @joaovitor3105)
+### 6.2 Contrato de Dados Esperado do Backend e Adaptador Oficial (Issue #9 — @joaovitor3105)
 
-O módulo `simulador/graficos.py` (`PainelGraficos`) aceita do backend, a cada instante de amostragem $k$ — como dicionário (`Mapping[str, Any]`), `dataclass` (`EstadoSimulacao` ou equivalente com os mesmos nomes de atributo) ou vetores NumPy pré-simulados de mesmo comprimento —, os seguintes campos obrigatórios:
+O módulo `simulador/graficos.py` (`PainelGraficos`) aceita **tanto** o contrato original desta especificação (`EstadoSimulacao`, dicionário ou vetores NumPy) **quanto diretamente** os objetos `EstadoDrone` produzidos pelo backend real `simulador/modelo.py` (`SimuladorDrone.step()`, `sim.historico` e `simular_trajetoria_completa()`), através do adaptador explícito [`simulador/adaptador_backend.py`](../simulador/adaptador_backend.py).
 
-| Campo | Tipo | Unidade | Descrição |
-| :--- | :---: | :---: | :--- |
-| `t` | `float` | $\text{s}$ | Tempo atual da simulação ($0 \le t \le 10$) |
-| `theta` | `float` | $^\circ$ | Ângulo de pitch $\theta(t)$ em graus |
-| `theta_ref` | `float` | $^\circ$ | Referência angular $\theta_{\text{ref}}(t)$ ($10{,}0^\circ$ no nominal) |
-| `tc_solicitado` | `float` | $\text{N}\cdot\text{m}$ | Torque calculado pelo controlador antes da saturação |
-| `tc_aplicado` | `float` | $\text{N}\cdot\text{m}$ | Torque efetivamente aplicado após saturação em $\pm 2{,}943\text{ N}\cdot\text{m}$ |
-| `saturado` | `bool` | — | `True` quando $|T_{c,\text{solicitado}}| > 2{,}943\text{ N}\cdot\text{m}$ |
-| `t_pert` | `float` | $\text{N}\cdot\text{m}$ | Torque de perturbação ativo ($0{,}00$ para $t < 4\text{ s}$; $+0{,}05$ para $t \ge 4\text{ s}$, convenção $I\ddot{\theta} = T_c + T_{\text{pert}}$) |
+#### Mapeamento Exato de Campos (`EstadoDrone` → Contrato 6.2)
 
-*(Campos complementares consumidos pelo quadro de variáveis do canto superior esquerdo: `omega` em $^\circ/\text{s}$, `fd` e `ft` em $\text{N}$ por motor.)*
+| Campo no Backend (`EstadoDrone`, `simulador/modelo.py`) | Campo no Contrato 6.2 (`EstadoSimulacao`) | Tipo | Unidade | Descrição |
+| :--- | :--- | :---: | :---: | :--- |
+| `t` | `t` | `float` | $\text{s}$ | Tempo atual da simulação ($0 \le t \le 10$) |
+| `theta_deg` | `theta` | `float` | $^\circ$ | Ângulo de pitch $\theta(t)$ em graus *(o backend também expõe `theta_rad`)* |
+| `theta_ref_deg` | `theta_ref` | `float` | $^\circ$ | Referência angular $\theta_{\text{ref}}(t)$ ($10{,}0^\circ$ no nominal) |
+| `tc_solicitado_nm` | `tc_solicitado` | `float` | $\text{N}\cdot\text{m}$ | Torque calculado pelo controlador antes da saturação |
+| `tc_efetivo_nm` | `tc_aplicado` | `float` | $\text{N}\cdot\text{m}$ | Torque efetivamente aplicado após saturação em $\pm 2{,}943\text{ N}\cdot\text{m}$ |
+| `saturado` | `saturado` | `bool` | — | `True` quando $|T_{c,\text{solicitado}} - T_{c,\text{efetivo}}| > 10^{-6}\text{ N}\cdot\text{m}$ |
+| `torque_perturbacao_nm` | `t_pert` | `float` | $\text{N}\cdot\text{m}$ | Torque de perturbação ativo ($0{,}00$ para $t < 4\text{ s}$; $+0{,}05$ para $t \ge 4\text{ s}$, convenção $I\ddot{\theta} = T_c + T_{\text{pert}}$) |
 
-**Metadados estáticos opcionais e métodos de entrada em `PainelGraficos`:**
-- **Metadados do controlador (opcionais, informados uma vez na inicialização ou via `definir_metadados_controlador`):** `margem_fase_deg: float | None` (exibida no rodapé técnico do retângulo de requisitos) e `nota_rodape: str | None` (ex.: indicação de anti-windup por clamping). Para cenários de demonstração de saturação com resposta rápida bem amortecida, `PainelGraficos` também aceita `zoom_saturacao_s: float | None` (ex.: `0.08` para exibir um zoom animado de `0–80 ms` no Gráfico 2 evidenciando $T_{c,\text{sol}}$ vs. $T_{c,\text{apl}}$).
-- **Métodos de atualização compatíveis com `FuncAnimation(..., blit=True)`:**
-  - `atualizar(estado)` — recebe 1 amostra (`dict` ou objeto com os 7 campos acima), acumula no histórico e retorna a lista de artistas dinâmicos;
-  - `atualizar_lote(estados)` ou `registrar_passo(estado)` + `renderizar()` — permite integrar a física em passo fino ($\Delta t = 0{,}0005\text{–}0{,}001\text{ s}$) e renderizar a $20\text{–}30\text{ FPS}$ sem perder picos curtos de saturação;
-  - `definir_historico(t, theta, theta_ref, tc_solicitado, tc_aplicado, saturado, t_pert)` — recebe fatias de vetores NumPy pré-simulados;
+*(Campos complementares expostos em `EstadoDrone` para a animação do drone e o quadro de variáveis no canto superior esquerdo: `omega_deg_s`, `alpha_deg_s2`, `erro_deg`, `empuxo_motor_diant_n`, `empuxo_motor_tras_n`, `empuxo_par_diant_n`, `empuxo_par_tras_n`, `vento_ativo`, `torque_min_nm`, `torque_max_nm` e o helper `como_dicionario_painel()`.)*
+
+**Funções do adaptador (`simulador/adaptador_backend.py`) e métodos de entrada em `PainelGraficos`:**
+- **Adaptador explícito (`simulador/adaptador_backend.py`):**
+  - `estado_do_backend(estado_drone) -> EstadoSimulacao` — converte explicitamente um `EstadoDrone` (ou `dict` com nomes do backend) para o contrato 6.2;
+  - `normalizar_estado(estado) -> EstadoSimulacao` — aceita tanto `EstadoDrone` quanto o contrato 6.2 (usada internamente por `PainelGraficos`);
+  - `trajetoria_do_backend(estados) -> TrajetoriaPainel` — converte em lote `list[EstadoDrone]` (ex.: `sim.historico` ou `simular_trajetoria_completa()`) para vetores NumPy prontos para `FuncAnimation`.
+- **Metadados do controlador (opcionais, informados uma vez na inicialização ou via `definir_metadados_controlador`):** `margem_fase_deg: float | None` (exibida no rodapé técnico do retângulo de requisitos) e `nota_rodape: str | None` (ex.: `"Backend: simulador/modelo.py (#9)"`). Para cenários de demonstração de saturação com resposta rápida bem amortecida, `PainelGraficos` também aceita `zoom_saturacao_s: float | None` (ex.: `0.08` para exibir um zoom animado de `0–80 ms` no Gráfico 2 evidenciando $T_{c,\text{sol}}$ vs. $T_{c,\text{apl}}$).
+- **Métodos de atualização compatíveis com `FuncAnimation(..., blit=True)` (aceitam `EstadoDrone` diretamente):**
+  - `atualizar(estado)` — recebe 1 amostra (`EstadoDrone` de `sim.step()` ou contrato 6.2), acumula no histórico e retorna a lista de artistas dinâmicos;
+  - `atualizar_lote(estados)` ou `registrar_passo(estado)` + `renderizar()` — permite integrar vários subpassos por frame e renderizar uma única vez;
+  - `definir_historico_backend(estados)` / `definir_trajetoria(traj, indice_fim)` / `definir_historico(...)` — atualizam diretamente a partir de `sim.historico`, `TrajetoriaPainel` ou fatias de vetores NumPy pré-simulados;
   - `limpar()` — reinicia o painel ao estado `AGUARD.` (pronto para `init_func` e botão de reinício).
 
 ---

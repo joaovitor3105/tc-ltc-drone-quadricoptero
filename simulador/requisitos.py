@@ -213,20 +213,21 @@ def calcular_tempo_acomodacao(
     fora_mask = np.abs(th_deg - theta_ref_deg) > tol + _EPS_V
     fora_idx = np.where(fora_mask)[0]
 
-    # Valor de t_s segundo a definição da Seção 4.3 (provisório enquanto t < 4 s)
+    # Valor de t_s (primeiro instante garantidamente dentro da faixa ±2% após a última saída,
+    # alinhado à definição conservadora discreta de simulador/modelo.py; provisório enquanto t < 4 s)
     if bool(fora_mask[-1]):
         t_s: float | None = None
     elif len(fora_idx) == 0:
         t_s = 0.0
     else:
-        t_s = float(t_deg[fora_idx[-1]])
+        t_s = float(t_deg[fora_idx[-1] + 1])
 
-    # Regra de transição da Seção 4.4
+    # Regra de transição da Seção 4.4 (se ainda está fora em t >= req_ts_max_s, só pode entrar depois)
     if janela_encerrada:
         aprovado = (t_s is not None) and (t_s <= req_ts_max_s + _EPS_T)
         return t_s, (StatusRequisito.PASS if aprovado else StatusRequisito.FAIL)
 
-    violacao_pos_limite = bool(np.any(fora_mask & (t_deg > req_ts_max_s + _EPS_T)))
+    violacao_pos_limite = bool(np.any(fora_mask & (t_deg >= req_ts_max_s - _EPS_T)))
     if violacao_pos_limite:
         return t_s, StatusRequisito.FAIL
 
@@ -335,7 +336,7 @@ def calcular_recuperacao_perturbacao(
     elif len(fora_idx) == 0:
         t_rec = 0.0
     else:
-        t_rec = max(0.0, float(t_p[fora_idx[-1]] - t_pert_inicio))
+        t_rec = max(0.0, float(t_p[fora_idx[-1] + 1] - t_pert_inicio))
 
     if simulacao_encerrada:
         aprovado = (
@@ -345,9 +346,9 @@ def calcular_recuperacao_perturbacao(
         )
         return t_rec, e_fim, desvio_max, (StatusRequisito.PASS if aprovado else StatusRequisito.FAIL)
 
-    # Falha antecipada se sair da faixa ±2% após t = t_pert_inicio + req_trec_max_s (6,0 s)
+    # Falha antecipada se ainda estiver fora da faixa ±2% em t >= t_pert_inicio + req_trec_max_s (6,0 s)
     t_limite_rec = t_pert_inicio + req_trec_max_s
-    violacao_pos_limite = bool(np.any(fora_mask & (t_p > t_limite_rec + _EPS_T)))
+    violacao_pos_limite = bool(np.any(fora_mask & (t_p >= t_limite_rec - _EPS_T)))
     if violacao_pos_limite:
         return t_rec, e_fim, desvio_max, StatusRequisito.FAIL
 

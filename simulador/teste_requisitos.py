@@ -52,7 +52,7 @@ def teste_segunda_ordem_analitica() -> None:
     assert t_10_ref is not None and t_90_ref is not None
     tr_ref = t_90_ref - t_10_ref
     fora_ref = np.where(np.abs(th_fino - 10.0) > 0.20)[0]
-    ts_ref = float(t_fino[fora_ref[-1]])
+    ts_ref = float(t_fino[fora_ref[-1] + 1])
 
     res = avaliar_requisitos(t, theta)
 
@@ -183,6 +183,13 @@ def teste_estados_aguardando_e_falhas_antecipadas() -> None:
     r_ts_fail = avaliar_requisitos(t_ts, th_ts)
     assert r_ts_fail.status_ts is StatusRequisito.FAIL
 
+    # 9) Definição conservadora de t_s: fora de ±2% exatamente em t = 2,00 s (só entra em 2,01 s) -> FAIL
+    t_borda = np.round(np.arange(0.0, 4.01, 0.01), 4)
+    th_borda = np.where(t_borda <= 2.00 + 1e-9, 10.25, 10.0)
+    r_borda = avaliar_requisitos(t_borda, th_borda)
+    assert r_borda.t_s is not None and abs(r_borda.t_s - 2.01) < 1e-6
+    assert r_borda.status_ts is StatusRequisito.FAIL
+
 
 def teste_recuperacao_perturbacao_pass_e_fail() -> None:
     """Testa recuperação da perturbação em t >= 4 s: PASS, FAIL lento e FAIL com erro estacionário."""
@@ -221,12 +228,109 @@ def teste_recuperacao_perturbacao_pass_e_fail() -> None:
     assert res_pd.status_rec is StatusRequisito.FAIL
 
 
+def teste_integracao_backend_e_painel() -> None:
+    """Integração completa: `simulador/modelo.py` -> `adaptador_backend.py` -> `PainelGraficos` (Agg)."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    from simulador.adaptador_backend import (
+        EstadoSimulacao,
+        estado_do_backend,
+        normalizar_estado,
+        trajetoria_do_backend,
+    )
+    from simulador.graficos import PainelGraficos
+    from simulador.modelo import (
+        SimuladorDrone,
+        calcular_metricas,
+        simular_trajetoria_completa,
+    )
+
+    # 1) Roda o backend real com ganhos padrão (Kp=4.212, Ki=4.320, Kd=0.540) por 10 s (dt=0.01 s)
+    traj_backend = simular_trajetoria_completa(tempo_total_s=10.0, dt=0.01)
+    assert len(traj_backend) == 1001
+    metricas_backend = calcular_metricas(traj_backend)
+
+    # 2) Valida o adaptador (EstadoDrone -> EstadoSimulacao e compatibilidade com contrato 6.2)
+    amostra_conv = estado_do_backend(traj_backend[0])
+    assert isinstance(amostra_conv, EstadoSimulacao)
+    assert amostra_conv.t == traj_backend[0].t
+    assert amostra_conv.theta == traj_backend[0].theta_deg
+    assert amostra_conv.theta_ref == traj_backend[0].theta_ref_deg
+    assert amostra_conv.tc_solicitado == traj_backend[0].tc_solicitado_nm
+    assert amostra_conv.tc_aplicado == traj_backend[0].tc_efetivo_nm
+    assert amostra_conv.saturado == traj_backend[0].saturado
+    assert amostra_conv.t_pert == traj_backend[0].torque_perturbacao_nm
+    assert normalizar_estado(traj_backend[0]) == amostra_conv
+    assert normalizar_estado(amostra_conv) == amostra_conv
+    assert normalizar_estado(
+        {
+            "t": 0.0,
+            "theta": 0.0,
+            "theta_ref": 10.0,
+            "tc_solicitado": 1.0,
+            "tc_aplicado": 1.0,
+            "saturado": False,
+            "t_pert": 0.0,
+        }
+    ) == EstadoSimulacao(0.0, 0.0, 10.0, 1.0, 1.0, False, 0.0)
+
+    # 3) Alimenta PainelGraficos em lote a partir do backend real (Agg, sem janela)
+    painel = PainelGraficos(nota_rodape="Teste integração modelo.py", dpi=80)
+    artistas_lote = painel.definir_historico_backend(traj_backend)
+    assert len(artistas_lote) > 0
+    res = painel.ultimo_resultado
+    assert res is not None
+
+    # 4) Confere métricas alinhadas com simulador/modelo.py (tabela de comparação #9/#10)
+    assert res.t_r is not None and abs(res.t_r - metricas_backend.tempo_subida_s) < 1e-6
+    assert res.t_s is not None and abs(res.t_s - metricas_backend.tempo_acomodacao_s) < 1e-6
+    assert res.m_p_pct is not None and abs(res.m_p_pct - metricas_backend.sobressinal_pct) < 1e-6
+    assert res.t_rec is not None and abs(res.t_rec - metricas_backend.tempo_recuperacao_pert_s) < 1e-6
+    assert (
+        res.desvio_max_pert_deg is not None
+        and abs(res.desvio_max_pert_deg - metricas_backend.desvio_max_pert_deg) < 1e-6
+    )
+    # e_ss diverge intencionalmente (média na janela [3,5; 4,0) s vs max de 2 pontos em modelo.py)
+    assert res.e_ss_deg is not None and abs(res.e_ss_deg - 0.015756) < 1e-3
+    assert abs(metricas_backend.erro_regime_deg - 0.011594) < 1e-3
+    assert res.e_fim_deg is not None and res.e_fim_deg < 0.01
+
+    assert res.status_tr is StatusRequisito.PASS and metricas_backend.pass_tempo_subida
+    assert res.status_ts is StatusRequisito.PASS and metricas_backend.pass_tempo_acomodacao
+    assert res.status_mp is StatusRequisito.PASS and metricas_backend.pass_sobressinal
+    assert res.status_ess is StatusRequisito.PASS and metricas_backend.pass_erro_regime
+    assert res.status_rec is StatusRequisito.PASS and metricas_backend.pass_recuperacao_pert
+    assert res.status_geral is StatusRequisito.PASS and metricas_backend.todos_aprovados
+
+    # 5) Também valida o fluxo passo a passo (`SimuladorDrone.step()` -> `PainelGraficos.atualizar` / `atualizar_lote`)
+    painel.limpar()
+    sim = SimuladorDrone(dt=0.01)
+    painel.atualizar(sim.historico[0])
+    for _ in range(10):
+        lote = [sim.step() for _ in range(100)]
+        painel.atualizar_lote(lote)
+    res_stream = painel.ultimo_resultado
+    assert res_stream is not None
+    assert res_stream == res
+
+    # Garante que a conversão direta de trajetória produz vetores consistentes
+    traj_painel = trajetoria_do_backend(traj_backend)
+    assert len(traj_painel) == 1001
+    assert bool(np.any(traj_painel.saturado)) is metricas_backend.houve_saturacao
+
+    plt.close(painel.fig)
+
+
 def main() -> None:
     testes = [
         teste_segunda_ordem_analitica,
         teste_nunca_entra_na_faixa_fail,
         teste_estados_aguardando_e_falhas_antecipadas,
         teste_recuperacao_perturbacao_pass_e_fail,
+        teste_integracao_backend_e_painel,
     ]
     for fn in testes:
         fn()

@@ -18,7 +18,6 @@ com `matplotlib.animation.FuncAnimation(..., blit=True)`.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import math
 from typing import Any, Mapping, Sequence
 
@@ -31,6 +30,13 @@ from matplotlib.patches import FancyBboxPatch
 from matplotlib.text import Text
 import numpy as np
 
+from simulador.adaptador_backend import (
+    EstadoSimulacao,
+    TrajetoriaPainel,
+    estado_do_backend,
+    normalizar_estado,
+    trajetoria_do_backend,
+)
 from simulador.parametros import (
     REQ_ERRO_REGIME_MAX_DEG,
     REQ_MARGEM_FASE_MIN_DEG,
@@ -95,19 +101,6 @@ ESTILO_STATUS: dict[StatusRequisito, tuple[str, str, str, str]] = {
 }
 
 
-@dataclass(frozen=True)
-class EstadoSimulacao:
-    """Contrato de dados por instante de amostragem (Seção 6.2 da especificação)."""
-
-    t: float
-    theta: float
-    theta_ref: float
-    tc_solicitado: float
-    tc_aplicado: float
-    saturado: bool
-    t_pert: float
-
-
 def fmt_br(valor: float, casas: int = 2) -> str:
     """Formata número decimal com vírgula no padrão pt-BR."""
     return f"{valor:.{casas}f}".replace(".", ",")
@@ -152,29 +145,9 @@ def desenhar_badge(
     return caixa, rotulo
 
 
-def _extrair_estado(estado: EstadoSimulacao | Mapping[str, Any]) -> EstadoSimulacao:
-    """Normaliza `EstadoSimulacao`, `dict` ou objeto com atributos no contrato da Seção 6.2."""
-    if isinstance(estado, EstadoSimulacao):
-        return estado
-    if isinstance(estado, Mapping):
-        return EstadoSimulacao(
-            t=float(estado["t"]),
-            theta=float(estado["theta"]),
-            theta_ref=float(estado["theta_ref"]),
-            tc_solicitado=float(estado["tc_solicitado"]),
-            tc_aplicado=float(estado["tc_aplicado"]),
-            saturado=bool(estado["saturado"]),
-            t_pert=float(estado["t_pert"]),
-        )
-    return EstadoSimulacao(
-        t=float(estado.t),
-        theta=float(estado.theta),
-        theta_ref=float(estado.theta_ref),
-        tc_solicitado=float(estado.tc_solicitado),
-        tc_aplicado=float(estado.tc_aplicado),
-        saturado=bool(estado.saturado),
-        t_pert=float(estado.t_pert),
-    )
+def _extrair_estado(estado: EstadoSimulacao | Mapping[str, Any] | Any) -> EstadoSimulacao:
+    """Normaliza `EstadoSimulacao` (contrato 6.2) ou `EstadoDrone` (`simulador/modelo.py`)."""
+    return normalizar_estado(estado)
 
 
 class PainelGraficos:
@@ -307,6 +280,7 @@ class PainelGraficos:
             self._linha_tc_apl,
             self._linha_tc_sol,
             self._linha_tc_sat,
+            self._pontos_tc_sat,
             self._ponto_tc,
             self._badge_sat_caixa,
             self._badge_sat_texto,
@@ -582,6 +556,18 @@ class PainelGraficos:
             solid_capstyle="round",
             zorder=6,
             label="Trecho saturado",
+        )
+        # Marcador auxiliar apenas para saturações pontuais de 1 amostra (ex.: kick em t=0)
+        (self._pontos_tc_sat,) = ax.plot(
+            [],
+            [],
+            linestyle="None",
+            marker="o",
+            markersize=5.6,
+            markerfacecolor=COR_SATURACAO,
+            markeredgecolor="#FFFFFF",
+            markeredgewidth=1.0,
+            zorder=6,
         )
         (self._ponto_tc,) = ax.plot(
             [],
@@ -924,6 +910,7 @@ class PainelGraficos:
         self._linha_tc_apl.set_data([], [])
         self._linha_tc_sol.set_data([], [])
         self._linha_tc_sat.set_data([], [])
+        self._pontos_tc_sat.set_data([], [])
         self._ponto_tc.set_data([], [])
         self._ponto_tc.set_markerfacecolor(COR_TC_APLICADO)
 
@@ -949,8 +936,8 @@ class PainelGraficos:
         self._atualizar_rodape(t_atual=0.0, pico_tc_sol=0.0, houve_sat=False, duracao_sat_ms=0.0)
         return self._artistas_dinamicos
 
-    def registrar_passo(self, estado: EstadoSimulacao | Mapping[str, Any]) -> None:
-        """Acumula um passo de simulação sem redesenhar (útil p/ múltiplos subpassos por frame)."""
+    def registrar_passo(self, estado: EstadoSimulacao | Mapping[str, Any] | Any) -> None:
+        """Acumula um passo (`EstadoDrone` de `modelo.py` ou contrato 6.2) sem redesenhar."""
         amostra = _extrair_estado(estado)
         self._buf_t.append(amostra.t)
         self._buf_theta.append(amostra.theta)
@@ -960,19 +947,34 @@ class PainelGraficos:
         self._buf_sat.append(amostra.saturado)
         self._buf_t_pert.append(amostra.t_pert)
 
-    def atualizar(self, estado: EstadoSimulacao | Mapping[str, Any]) -> list[Artist]:
-        """Recebe um estado do instante atual (contrato 6.2), atualiza tudo e retorna artistas."""
+    def atualizar(self, estado: EstadoSimulacao | Mapping[str, Any] | Any) -> list[Artist]:
+        """Recebe um estado do instante atual (`EstadoDrone` ou contrato 6.2), atualiza tudo e retorna artistas."""
         self.registrar_passo(estado)
         return self.renderizar()
 
     def atualizar_lote(
         self,
-        estados: Sequence[EstadoSimulacao | Mapping[str, Any]],
+        estados: Sequence[EstadoSimulacao | Mapping[str, Any] | Any],
     ) -> list[Artist]:
-        """Acumula vários subpassos de um intervalo de quadro e renderiza uma única vez."""
+        """Acumula vários subpassos (`EstadoDrone` ou contrato 6.2) e renderiza uma única vez."""
         for estado in estados:
             self.registrar_passo(estado)
         return self.renderizar()
+
+    def definir_historico_backend(
+        self,
+        estados: Sequence[Any],
+    ) -> list[Artist]:
+        """Atualiza o painel diretamente a partir de uma sequência de `EstadoDrone` (`sim.historico`)."""
+        return self.definir_trajetoria(trajetoria_do_backend(estados))
+
+    def definir_trajetoria(
+        self,
+        traj: TrajetoriaPainel,
+        indice_fim: int | None = None,
+    ) -> list[Artist]:
+        """Atualiza o painel a partir de uma `TrajetoriaPainel` pré-convertida (ideal p/ `FuncAnimation`)."""
+        return self.definir_historico(**traj.fatia(indice_fim))
 
     def renderizar(self) -> list[Artist]:
         """Atualiza todos os artistas dinâmicos a partir do buffer interno acumulado."""
@@ -1040,6 +1042,18 @@ class PainelGraficos:
         if houve_sat:
             tc_sat = np.where(sat_arr, tc_apl_arr, np.nan)
             self._linha_tc_sat.set_data(t_arr, tc_sat)
+            # Saturações isoladas (1 única amostra sem vizinho saturado) não formam segmento de linha
+            n_pts = len(sat_arr)
+            if n_pts == 1:
+                isolados = sat_arr
+            else:
+                viz_esq = np.concatenate(([False], sat_arr[:-1]))
+                viz_dir = np.concatenate((sat_arr[1:], [False]))
+                isolados = sat_arr & (~viz_esq) & (~viz_dir)
+            if np.any(isolados):
+                self._pontos_tc_sat.set_data(t_arr[isolados], tc_apl_arr[isolados])
+            else:
+                self._pontos_tc_sat.set_data([], [])
             if len(t_arr) >= 2:
                 dts = np.diff(t_arr)
                 duracao_sat_ms = float(np.sum(dts[sat_arr[:-1]])) * 1000.0
@@ -1047,6 +1061,7 @@ class PainelGraficos:
                 duracao_sat_ms = 0.0
         else:
             self._linha_tc_sat.set_data([], [])
+            self._pontos_tc_sat.set_data([], [])
             duracao_sat_ms = 0.0
 
         self._ponto_tc.set_data([t_arr[-1]], [tc_apl_arr[-1]])
