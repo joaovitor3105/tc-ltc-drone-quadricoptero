@@ -91,6 +91,8 @@ T_pert =   0.05 N·m    (t >= 4.0 s)
 
 ## 4. Resumo Visual para os Gráficos (@JohnPss) e Animação (@hugnarok)
 
+> **Especificação detalhada (Issue #2):** ver [`design/especificacao_graficos_e_requisitos.md`](especificacao_graficos_e_requisitos.md) e o preview de referência [`design/preview_graficos_requisitos.png`](preview_graficos_requisitos.png).
+
 1. **Gráfico 1 — Variável Controlada:**
    - Grandeza: **Ângulo de Pitch $\theta(t)$**
    - Unidade no eixo Y: `Ângulo de Pitch θ [graus]` (escala sugerida: `-2°` a `14°`)
