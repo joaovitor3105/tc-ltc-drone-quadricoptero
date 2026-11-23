@@ -274,7 +274,7 @@ Para manter taxa fluida ($\ge 30\text{ FPS}$) em sincronia com a animação do d
 
 ### 6.2 Contrato de Dados Esperado do Backend (Issue #9 — @joaovitor3105)
 
-O módulo `simulador/graficos.py` receberá do backend, a cada instante de amostragem $k$ (em streaming passo-a-passo ou como vetores pré-simulados de mesmo comprimento), os seguintes campos:
+O módulo `simulador/graficos.py` (`PainelGraficos`) aceita do backend, a cada instante de amostragem $k$ — como dicionário (`Mapping[str, Any]`), `dataclass` (`EstadoSimulacao` ou equivalente com os mesmos nomes de atributo) ou vetores NumPy pré-simulados de mesmo comprimento —, os seguintes campos obrigatórios:
 
 | Campo | Tipo | Unidade | Descrição |
 | :--- | :---: | :---: | :--- |
@@ -284,9 +284,17 @@ O módulo `simulador/graficos.py` receberá do backend, a cada instante de amost
 | `tc_solicitado` | `float` | $\text{N}\cdot\text{m}$ | Torque calculado pelo controlador antes da saturação |
 | `tc_aplicado` | `float` | $\text{N}\cdot\text{m}$ | Torque efetivamente aplicado após saturação em $\pm 2{,}943\text{ N}\cdot\text{m}$ |
 | `saturado` | `bool` | — | `True` quando $|T_{c,\text{solicitado}}| > 2{,}943\text{ N}\cdot\text{m}$ |
-| `t_pert` | `float` | $\text{N}\cdot\text{m}$ | Torque de perturbação ativo ($0{,}00$ para $t < 4\text{ s}$; $0{,}05$ para $t \ge 4\text{ s}$) |
+| `t_pert` | `float` | $\text{N}\cdot\text{m}$ | Torque de perturbação ativo ($0{,}00$ para $t < 4\text{ s}$; $+0{,}05$ para $t \ge 4\text{ s}$, convenção $I\ddot{\theta} = T_c + T_{\text{pert}}$) |
 
 *(Campos complementares consumidos pelo quadro de variáveis do canto superior esquerdo: `omega` em $^\circ/\text{s}$, `fd` e `ft` em $\text{N}$ por motor.)*
+
+**Metadados estáticos opcionais e métodos de entrada em `PainelGraficos`:**
+- **Metadados do controlador (opcionais, informados uma vez na inicialização ou via `definir_metadados_controlador`):** `margem_fase_deg: float | None` (exibida no rodapé técnico do retângulo de requisitos) e `nota_rodape: str | None`.
+- **Métodos de atualização compatíveis com `FuncAnimation(..., blit=True)`:**
+  - `atualizar(estado)` — recebe 1 amostra (`dict` ou objeto com os 7 campos acima), acumula no histórico e retorna a lista de artistas dinâmicos;
+  - `atualizar_lote(estados)` ou `registrar_passo(estado)` + `renderizar()` — permite integrar a física em passo fino ($\Delta t = 0{,}0005\text{–}0{,}001\text{ s}$) e renderizar a $20\text{–}30\text{ FPS}$ sem perder picos curtos de saturação;
+  - `definir_historico(t, theta, theta_ref, tc_solicitado, tc_aplicado, saturado, t_pert)` — recebe fatias de vetores NumPy pré-simulados;
+  - `limpar()` — reinicia o painel ao estado `AGUARD.` (pronto para `init_func` e botão de reinício).
 
 ---
 
