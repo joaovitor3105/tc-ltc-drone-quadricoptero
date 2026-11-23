@@ -33,13 +33,13 @@ Abaixo está a proposta de distribuição em tela **16:9** (ex.: `1920 × 1080 p
 +-----------------------------------------------------------------------+------------------------------+
 |  GRÁFICO 1 — Variável Controlada: Ângulo de Pitch θ(t) [°]            |  RETÂNGULO DE REQUISITOS     |
 |   14° |                  : : : : : : : : : : : : : (Perturbação)      |  (Avaliação PASS / FAIL)     |
-|   10° |-----/‾‾‾‾‾\_____v__________________________ Ref 10° / ±2%     |                              |
+|   10° |-----/‾‾‾‾‾\_____^__________________________ Ref 10° / ±2%     |                              |
 |    0° |____/            | t = 4 s                                     |  1. Tempo de subida   [PASS] |
 |   -2° +-----------------+--------------------------+                  |  2. Tempo acomodação  [PASS] |
 +-------+---------------------------------------------------------------+  3. Máx. sobressinal  [PASS] |
 |  GRÁFICO 2 — Variável Manipulada: Torque de Controle Tc(t) [N·m]      |  4. Erro regime perm. [PASS] |
 | +3.5  |  - - - - - - - - - - - - - - - - - - - - - Saturação +2,943   |  5. Recuperação vent. [PASS] |
-|  0.0  | |\_______________/‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾ Tc apl. / sol.     |                              |
+|  0.0  | |\_______________\_________________________ Tc apl. / sol.    |                              |
 | -3.5  |  - - - - - - - - - - - - - - - - - - - - - Saturação -2,943   |  [✔ TODOS ATENDIDOS (5/5)]   |
 |       0   1   2   3   4   5   6   7   8   9  10   Tempo t [s]         |  Estados: PASS | FAIL | AGU. |
 +-----------------------------------------------------------------------+------------------------------+
@@ -87,10 +87,10 @@ Embora o texto inicial da Issue #2 citasse $0^\circ$ a $15^\circ$, adotou-se $[-
 | **Faixa de acomodação $\pm 2\%$** | Faixa horizontal sombreada verde `#22C55E` (`alpha = 0,18`) em $[9{,}8^\circ;\; 10{,}2^\circ]$ | Referência visual imediata para o tempo de acomodação $t_s$ e recuperação da perturbação |
 | **Limite de sobressinal ($+10\%$)** | Linha horizontal pontilhada `:`, âmbar `#D97706`, `1,5 pt` em $11{,}0^\circ$ | Teto admissível de pico ($M_p \le 10\%$) sem competir com a linha de referência |
 | **Marcas de 10% e 90%** | Segmentos pontilhados curtos `#64748B` (`1,0 pt`, `alpha = 0,75`) em $1{,}0^\circ$ e $9{,}0^\circ$ no trecho inicial ($t \in [0;\; 0{,}85]\text{ s}$) com rótulos discretos `10% (1°)` e `90% (9°)` + círculos vazados nos cruzamentos $(t_{10}, 1^\circ)$ e $(t_{90}, 9^\circ)$ | Permite leitura visual direta do tempo de subida $t_r = t_{90} - t_{10}$ sem poluir o resto do gráfico |
-| **Entrada da perturbação ($t = 4\text{ s}$)** | Linha vertical traço-ponto `-.`, laranja `#EA580C`, `1,5 pt` em $t = 4{,}0\text{ s}$ + região sombreada em $[4;\; 10]\text{ s}$ (`#FB923C`, `alpha = 0,09`) + rótulo no topo `Perturbação: 0,05 N·m (t ≥ 4 s)` | Identifica o intervalo exato de atuação do vento externo |
+| **Entrada da perturbação ($t = 4\text{ s}$)** | Linha vertical traço-ponto `-.`, laranja `#EA580C`, `1,5 pt` em $t = 4{,}0\text{ s}$ + região sombreada em $[4;\; 10]\text{ s}$ (`#FB923C`, `alpha = 0,09`) + rótulo no topo `Perturbação: +0,05 N·m (t ≥ 4 s)` | Identifica o intervalo exato de atuação do vento externo |
 | **Marcador de ponto atual** *(versão animada #10)* | Círculo preenchido (`o`, tamanho `52 pt²`), azul `#2563EB` com borda branca `#FFFFFF` (`1,5 pt`), em $(t_k,\; \theta(t_k))$ | Sincroniza o olhar do espectador entre o instante da animação do drone e a posição exata no gráfico |
 
-> **Convenção de sinal da perturbação no preview:** utilizou-se $I\ddot{\theta}(t) = T_{c,\text{aplicado}}(t) - T_{\text{pert}}(t)$ (vento exercendo torque resistente de $0{,}05\text{ N}\cdot\text{m}$ contrário à inclinação positiva), o que gera um breve afundamento de $\theta(t)$ abaixo de $10^\circ$ em $t = 4\text{ s}$ e esforço compensatório $T_c \to +0{,}05\text{ N}\cdot\text{m}$ — coerente com o exemplo numérico de [`especificacao_variaveis_e_limites.md`](especificacao_variaveis_e_limites.md). Caso o backend (#9) adote perturbação aditiva ($+T_{\text{pert}}$), a curva apenas desvia simetricamente para cima de $10^\circ$ e $T_c \to -0{,}05\text{ N}\cdot\text{m}$, com exatamente a mesma magnitude de desvio e o mesmo tempo de recuperação.
+> **Convenção oficial de sinal da perturbação:** em conformidade com as Seções 1 e 2 do relatório técnico (`relatorio/secao_1_a_10_modelagem_e_malha_fechada_P.md` e `relatorio/secao_11_a_24_LGR_e_controladores_P_PI.md`), adota-se a dinâmica com perturbação aditiva $I\ddot{\theta}(t) = T_{c,\text{aplicado}}(t) + T_{\text{pert}}(t)$, com $T_{\text{pert}}(t) = +0{,}05\text{ N}\cdot\text{m}$ para $t \ge 4\text{ s}$. Assim, a entrada do vento em $t = 4\text{ s}$ provoca um breve desvio positivo de $\theta(t)$ acima de $10^\circ$ ($+0{,}33^\circ$ no preview ilustrativo) e exige esforço compensatório em regime $T_c \to -0{,}05\text{ N}\cdot\text{m}$ para cancelar a perturbação e restaurar $\theta = 10^\circ$.
 
 ---
 
@@ -121,7 +121,7 @@ Embora o texto inicial da Issue #2 citasse $0^\circ$ a $15^\circ$, adotou-se $[-
 | **Torque aplicado $T_{c,\text{aplicado}}(t)$** | Linha sólida `-`, azul-petróleo (teal) `#0F766E`, espessura `2,3 pt` | Esforço de controle efetivamente entregue aos motores (após saturação) |
 | **Torque solicitado $T_{c,\text{solicitado}}(t)$** | Linha pontilhada `:`, roxo `#7C3AED`, espessura `1,9 pt`, `alpha = 0,90` | Comando calculado pelo controlador antes do saturador; coincide com a curva sólida fora da saturação e se destaca acima/abaixo de $\pm 2{,}943\text{ N}\cdot\text{m}$ quando satura |
 | **Trechos saturados destacados** | Sobreposição de traço espesso vermelho `#DC2626` (`3,2 pt`) sobre $T_{c,\text{aplicado}}(t)$ nos instantes com `saturado == True` (e aviso visual `SATURAÇÃO ATIVA` na versão animada) | Chama atenção imediata do avaliador durante a demonstração de saturação |
-| **Indicação da perturbação ($0{,}05\text{ N}\cdot\text{m}$)** | Linha vertical `-.` em $t = 4\text{ s}$ + região sombreada laranja $[4;\; 10]\text{ s}$ + **degrau fino tracejado** (`#EA580C`, `--`, `1,3 pt`) em $T_{\text{pert}}(t) = 0{,}05\text{ N}\cdot\text{m}$ + anotação com seta `Regime c/ vento: Tc → +0,05 N·m` | **Decisão justificada:** evita um segundo eixo Y (que confundiria a leitura da escala de saturação), mas conecta visualmente a perturbação de $0{,}05\text{ N}\cdot\text{m}$ ao valor permanente de $T_c$ necessário para cancelar o vento |
+| **Indicação da perturbação ($+0{,}05\text{ N}\cdot\text{m}$)** | Linha vertical `-.` em $t = 4\text{ s}$ + região sombreada laranja $[4;\; 10]\text{ s}$ + **degrau fino tracejado** (`#EA580C`, `--`, `1,3 pt`) em $T_{\text{pert}}(t) = +0{,}05\text{ N}\cdot\text{m}$ + anotação com seta `Regime c/ vento: Tc → −0,05 N·m` | **Decisão justificada:** evita um segundo eixo Y (que confundiria a leitura da escala de saturação), mas conecta visualmente a perturbação de $+0{,}05\text{ N}\cdot\text{m}$ ao valor permanente de $T_c = -0{,}05\text{ N}\cdot\text{m}$ necessário para cancelar o vento |
 | **Marcador de ponto atual** *(versão animada #10)* | Círculo preenchido (`o`, tamanho `52 pt²`), `#0F766E` com borda branca `#FFFFFF` (`1,5 pt`) em $(t_k,\; T_{c,\text{aplicado}}(t_k))$ | Acompanha o instante atual sincronizado com o Gráfico 1 |
 
 ### 3.3 Cenário Nominal vs. Modo Demonstração de Saturação (Seção 2.2 / Issue #9)
@@ -148,7 +148,7 @@ O retângulo fica posicionado na coluna direita, ao lado dos dois gráficos, den
 | 2 | `2. Tempo de acomodação (±2%)` | `Limite: ≤ 2,00 s` | `Medido: 1,85 s` | `✔ PASS` |
 | 3 | `3. Máximo sobressinal` | `Limite: ≤ 10,0 %` | `Medido: 8,9 %` | `✔ PASS` |
 | 4 | `4. Erro em regime permanente` | `Limite: ≤ 0,50 °` | `Medido: 0,02 °` | `✔ PASS` |
-| 5 | `5. Recuperação (pert. t ≥ 4 s)` | `Limite: ≤ 2,00 s (e_f ≤ 0,50°)` | `Medido: 0,72 s (e_f = 0,00°)` | `✔ PASS` |
+| 5 | `5. Recuperação (pert. t ≥ 4 s)` | `Limite: ≤ 2,00 s (e_f ≤ 0,50°)` | `Medido: 0,79 s (e_f = 0,00°)` | `✔ PASS` |
 
 Abaixo das 5 linhas há:
 1. **Banner de veredito geral:** `✔ TODOS OS REQUISITOS ATENDIDOS (5/5)` (verde) ou `✘ REQUISITOS PENDENTES (k/5)` (vermelho) / `… AVALIANDO SIMULAÇÃO` (cinza durante a execução).

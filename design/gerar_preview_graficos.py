@@ -157,9 +157,8 @@ def simular_pid_ilustrativo(
 ) -> ResultadoSimulacao:
     """Simula G(s) = 40/s² com PID (derivada na medida), saturação ±2,943 N·m e vento em 4–10 s.
 
-    Convenção da perturbação: torque resistente (vento contrário à inclinação positiva),
-    logo I * d²theta/dt² = Tc_aplicado(t) - T_pert(t), consistente com o snapshot de
-    referência em `design/especificacao_variaveis_e_limites.md`.
+    Convenção oficial do relatório (Seções 1 e 2): perturbação aditiva
+    I * d²theta/dt² = Tc_aplicado(t) + T_pert(t), com T_pert = +0,05 N·m para t >= 4 s.
     """
     n_passos = int(round(TEMPO_TOTAL_S / dt)) + 1
     t = np.linspace(0.0, TEMPO_TOTAL_S, n_passos)
@@ -198,7 +197,7 @@ def simular_pid_ilustrativo(
                 integral_erro += erro * dt
 
             # Integração exata para aceleração angular constante no passo dt
-            acc = (u_apl - t_pert[k]) / INERCIA_PITCH
+            acc = (u_apl + t_pert[k]) / INERCIA_PITCH
             th = th + om * dt + 0.5 * acc * (dt ** 2)
             om = om + acc * dt
 
@@ -393,7 +392,7 @@ def gerar_figura_preview(
         0.932,
         (
             f"Planta G(s) = 40/s²  |  Degrau {fmt_br(THETA_INICIAL_DEG, 0)}° → {fmt_br(THETA_REF_DEG, 0)}°  |  "
-            f"Perturbação {fmt_br(TORQUE_PERTURBACAO_NM, 2)} N·m ({fmt_br(TEMPO_PERTURBACAO_S, 0)}–{fmt_br(TEMPO_TOTAL_S, 0)} s)  |  "
+            f"Perturbação +{fmt_br(TORQUE_PERTURBACAO_NM, 2)} N·m ({fmt_br(TEMPO_PERTURBACAO_S, 0)}–{fmt_br(TEMPO_TOTAL_S, 0)} s)  |  "
             f"PID ilustrativo (Kp={fmt_br(KP_ILUSTRATIVO)}, Ki={fmt_br(KI_ILUSTRATIVO)}, Kd={fmt_br(KD_ILUSTRATIVO)}) — ganhos finais virão da issue #7"
         ),
         fontsize=9.3,
@@ -534,10 +533,10 @@ def gerar_figura_preview(
 
     # Rótulo da perturbação no topo da região 4–10 s
     ax1.text(
-        7.0,
-        12.95,
-        f"Perturbação: {fmt_br(TORQUE_PERTURBACAO_NM, 2)} N·m (t ≥ {fmt_br(TEMPO_PERTURBACAO_S, 0)} s)",
-        fontsize=9.6,
+        7.95,
+        13.00,
+        f"Perturbação: +{fmt_br(TORQUE_PERTURBACAO_NM, 2)} N·m (t ≥ {fmt_br(TEMPO_PERTURBACAO_S, 0)} s)",
+        fontsize=9.4,
         fontweight="bold",
         color="#C2410C",
         ha="center",
@@ -551,19 +550,22 @@ def gerar_figura_preview(
         zorder=5,
     )
 
-    # Anotação discreta do desvio pós-perturbação (t ≈ 4,15 s)
-    idx_pert_min = int(np.argmin(sim.theta_deg[sim.t >= TEMPO_PERTURBACAO_S]))
-    idx_pert_offset = int(np.argmax(sim.t >= TEMPO_PERTURBACAO_S)) + idx_pert_min
+    # Anotação discreta do desvio pós-perturbação (t ≈ 4,25 s)
+    mask_pert = sim.t >= TEMPO_PERTURBACAO_S
+    idx_pert_rel = int(np.argmax(np.abs(sim.theta_deg[mask_pert] - THETA_REF_DEG)))
+    idx_pert_offset = int(np.argmax(mask_pert)) + idx_pert_rel
+    desvio_sinal = float(sim.theta_deg[idx_pert_offset] - THETA_REF_DEG)
+    sinal_str = "+" if desvio_sinal >= 0.0 else "−"
     ax1.annotate(
-        f"Desvio: −{fmt_br(met.desvio_max_pert_deg, 2)}°\n(rec. em {fmt_br(met.t_rec or 0.0, 2)} s)",
+        f"Desvio: {sinal_str}{fmt_br(abs(desvio_sinal), 2)}°\n(rec. em {fmt_br(met.t_rec or 0.0, 2)} s)",
         xy=(float(sim.t[idx_pert_offset]), float(sim.theta_deg[idx_pert_offset])),
-        xytext=(4.55, 6.2),
-        fontsize=8.8,
+        xytext=(4.35, 12.50),
+        fontsize=8.6,
         color="#9A3412",
         ha="left",
         va="center",
-        arrowprops=dict(arrowstyle="->", color="#EA580C", lw=1.1, connectionstyle="arc3,rad=-0.12"),
-        bbox=dict(boxstyle="round,pad=0.25", facecolor="#FFFFFF", edgecolor="#FDBA74", alpha=0.92),
+        arrowprops=dict(arrowstyle="->", color="#EA580C", lw=1.1, connectionstyle="arc3,rad=0.14"),
+        bbox=dict(boxstyle="round,pad=0.25", facecolor="#FFFFFF", edgecolor="#FDBA74", alpha=0.94),
         zorder=5,
     )
 
@@ -651,7 +653,7 @@ def gerar_figura_preview(
         zorder=3,
     )
 
-    # Degrau fino do torque de perturbação T_pert(t) = 0,05 N·m (t >= 4 s)
+    # Degrau fino do torque de perturbação T_pert(t) = +0,05 N·m (t >= 4 s)
     ax2.plot(
         sim.t,
         sim.t_pert,
@@ -660,7 +662,7 @@ def gerar_figura_preview(
         linewidth=1.3,
         alpha=0.85,
         zorder=3,
-        label=f"Perturbação T_pert ({fmt_br(TORQUE_PERTURBACAO_NM, 2)} N·m)",
+        label=f"Perturbação T_pert (+{fmt_br(TORQUE_PERTURBACAO_NM, 2)} N·m)",
     )
 
     # Curvas Tc aplicado (sólida) e Tc solicitado (pontilhada)
@@ -721,14 +723,14 @@ def gerar_figura_preview(
         zorder=5,
     )
     ax2.annotate(
-        f"Regime c/ vento:\nTc → +{fmt_br(TORQUE_PERTURBACAO_NM, 2)} N·m",
-        xy=(6.8, TORQUE_PERTURBACAO_NM),
-        xytext=(5.8, 1.45),
+        f"Regime c/ vento:\nTc → −{fmt_br(TORQUE_PERTURBACAO_NM, 2)} N·m",
+        xy=(7.4, -TORQUE_PERTURBACAO_NM),
+        xytext=(6.9, -1.55),
         fontsize=8.8,
         color="#9A3412",
         ha="left",
         va="center",
-        arrowprops=dict(arrowstyle="->", color="#EA580C", lw=1.1, connectionstyle="arc3,rad=0.10"),
+        arrowprops=dict(arrowstyle="->", color="#EA580C", lw=1.1, connectionstyle="arc3,rad=-0.10"),
         bbox=dict(boxstyle="round,pad=0.25", facecolor="#FFF7ED", edgecolor="#FDBA74", alpha=0.94),
         zorder=5,
     )
