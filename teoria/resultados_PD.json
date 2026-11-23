@@ -1,0 +1,164 @@
+{
+  "metadados": {
+    "planta": "G(s) = 40/s^2",
+    "controlador": "C(s) = K_P + K_D s (ideal)",
+    "malha_fechada": "T(s) = 40(K_D s + K_P)/(s^2 + 40 K_D s + 40 K_P)",
+    "simulacao_realizavel": "derivada discreta do erro, dt = 1e-4 s, saturação |Tc| <= 2,943 N·m",
+    "K_P_min_para_perturbacao": 5.7296
+  },
+  "configuracoes": [
+    {
+      "id": "PD_Kp0.4_Kd0.14",
+      "controlador": "PD",
+      "rotulo": "PD-1 (K_P = 0.4, K_D = 0.14)",
+      "ganhos": {
+        "K_P": 0.4,
+        "K_I": 0.0,
+        "K_D": 0.14
+      },
+      "estabilidade": "estável",
+      "polos_malha_fechada": [
+        "-2.8000 + j2.8566",
+        "-2.8000 - j2.8566"
+      ],
+      "zero_malha_fechada": -2.8571,
+      "wn_rad_s": 4.0,
+      "zeta": 0.7,
+      "ideal": {
+        "t_r_s": 0.2123,
+        "t_s_s": 1.2204,
+        "M_p_pct": 21.0285,
+        "e_ss_deg": 0.0001,
+        "t_rec_s": null,
+        "e_fim_deg": 7.162
+      },
+      "realizavel": {
+        "t_r_s": 0.5315,
+        "t_s_s": 1.4902,
+        "M_p_pct": 4.5956,
+        "e_ss_deg": 0.0004,
+        "t_rec_s": null,
+        "e_fim_deg": 7.162
+      },
+      "t_r_s": 0.5315,
+      "t_s_s": 1.4902,
+      "M_p_pct": 4.5956,
+      "e_ss_deg": 0.0004,
+      "e_pert_teorico_deg": 7.162,
+      "margem_ganho_dB": "infinita",
+      "margem_fase_deg": 65.16,
+      "omega_cg_rad_s": 6.1711,
+      "impulso_derivativo_ideal_Nms": 0.0244,
+      "torque_ideal_0plus_Nm": -0.067,
+      "torque_max_solicitado_t_pos_Nm": 0.0682,
+      "torque_max_aplicado_Nm": 2.943,
+      "saturacao_ocorre": true,
+      "empuxo_motor_min_N": 0.0,
+      "empuxo_motor_max_N": 7.3575,
+      "atende_requisitos_ideal": false,
+      "atende_requisitos": false
+    },
+    {
+      "id": "PD_Kp2.0_Kd0.4",
+      "controlador": "PD",
+      "rotulo": "PD-2 (K_P = 2.0, K_D = 0.4)",
+      "ganhos": {
+        "K_P": 2.0,
+        "K_I": 0.0,
+        "K_D": 0.4
+      },
+      "estabilidade": "estável",
+      "polos_malha_fechada": [
+        "-8.0000 + j4.0000",
+        "-8.0000 - j4.0000"
+      ],
+      "zero_malha_fechada": -5.0,
+      "wn_rad_s": 8.9443,
+      "zeta": 0.8944,
+      "ideal": {
+        "t_r_s": 0.086,
+        "t_s_s": 0.5838,
+        "M_p_pct": 15.6517,
+        "e_ss_deg": 0.0,
+        "t_rec_s": null,
+        "e_fim_deg": 1.4324
+      },
+      "realizavel": {
+        "t_r_s": 0.3196,
+        "t_s_s": 0.5181,
+        "M_p_pct": 0.1844,
+        "e_ss_deg": 0.0,
+        "t_rec_s": null,
+        "e_fim_deg": 1.4324
+      },
+      "t_r_s": 0.3196,
+      "t_s_s": 0.5181,
+      "M_p_pct": 0.1844,
+      "e_ss_deg": 0.0,
+      "e_pert_teorico_deg": 1.4324,
+      "margem_ganho_dB": "infinita",
+      "margem_fase_deg": 73.33,
+      "omega_cg_rad_s": 16.7016,
+      "impulso_derivativo_ideal_Nms": 0.0698,
+      "torque_ideal_0plus_Nm": -0.7679,
+      "torque_max_solicitado_t_pos_Nm": 0.3444,
+      "torque_max_aplicado_Nm": 2.943,
+      "saturacao_ocorre": true,
+      "empuxo_motor_min_N": 0.0,
+      "empuxo_motor_max_N": 7.3575,
+      "atende_requisitos_ideal": false,
+      "atende_requisitos": false
+    },
+    {
+      "id": "PD_Kp6.0_Kd1.2",
+      "controlador": "PD",
+      "rotulo": "PD-3 (K_P = 6.0, K_D = 1.2)",
+      "ganhos": {
+        "K_P": 6.0,
+        "K_I": 0.0,
+        "K_D": 1.2
+      },
+      "estabilidade": "estável",
+      "polos_malha_fechada": [
+        "-42.3303",
+        "-5.6697"
+      ],
+      "zero_malha_fechada": -5.0,
+      "wn_rad_s": 15.4919,
+      "zeta": 1.5492,
+      "ideal": {
+        "t_r_s": 0.0365,
+        "t_s_s": 0.3607,
+        "M_p_pct": 7.1921,
+        "e_ss_deg": 0.0,
+        "t_rec_s": null,
+        "e_fim_deg": 0.4775
+      },
+      "realizavel": {
+        "t_r_s": 0.3936,
+        "t_s_s": 0.7152,
+        "M_p_pct": 0.0,
+        "e_ss_deg": 0.0,
+        "t_rec_s": null,
+        "e_fim_deg": 0.4775
+      },
+      "t_r_s": 0.3936,
+      "t_s_s": 0.7152,
+      "M_p_pct": 0.0,
+      "e_ss_deg": 0.0,
+      "e_pert_teorico_deg": 0.4775,
+      "margem_ganho_dB": "infinita",
+      "margem_fase_deg": 84.08,
+      "omega_cg_rad_s": 48.257,
+      "impulso_derivativo_ideal_Nms": 0.2094,
+      "torque_ideal_0plus_Nm": -9.0059,
+      "torque_max_solicitado_t_pos_Nm": 1.0331,
+      "torque_max_aplicado_Nm": 2.943,
+      "saturacao_ocorre": true,
+      "empuxo_motor_min_N": 0.0,
+      "empuxo_motor_max_N": 7.3575,
+      "atende_requisitos_ideal": true,
+      "atende_requisitos": true
+    }
+  ]
+}
