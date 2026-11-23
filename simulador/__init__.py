@@ -1,0 +1,53 @@
+"""Pacote do simulador gráfico de Laboratório de Teoria de Controle (Tema 1: Drone)."""
+
+from simulador.parametros import (
+    MASSA_KG,
+    INERCIA_PITCH,
+    GRAVIDADE,
+    BRACO_MOTOR_M,
+    EMPUXO_TOTAL_HOVER_N,
+    EMPUXO_PAR_HOVER_N,
+    EMPUXO_MOTOR_HOVER_N,
+    EMPUXO_MOTOR_MIN_N,
+    EMPUXO_MOTOR_MAX_N,
+    TORQUE_MIN_HOVER_NM,
+    TORQUE_MAX_HOVER_NM,
+    THETA_INICIAL_DEG,
+    THETA_REF_DEG,
+    TEMPO_TOTAL_S,
+    TEMPO_PERTURBACAO_S,
+    TORQUE_PERTURBACAO_NM,
+)
+from simulador.modelo import (
+    EstadoDrone,
+    GanhosPID,
+    MetricasDesempenho,
+    SimuladorDrone,
+    simular_trajetoria_completa,
+    calcular_metricas,
+)
+
+__all__ = [
+    "MASSA_KG",
+    "INERCIA_PITCH",
+    "GRAVIDADE",
+    "BRACO_MOTOR_M",
+    "EMPUXO_TOTAL_HOVER_N",
+    "EMPUXO_PAR_HOVER_N",
+    "EMPUXO_MOTOR_HOVER_N",
+    "EMPUXO_MOTOR_MIN_N",
+    "EMPUXO_MOTOR_MAX_N",
+    "TORQUE_MIN_HOVER_NM",
+    "TORQUE_MAX_HOVER_NM",
+    "THETA_INICIAL_DEG",
+    "THETA_REF_DEG",
+    "TEMPO_TOTAL_S",
+    "TEMPO_PERTURBACAO_S",
+    "TORQUE_PERTURBACAO_NM",
+    "EstadoDrone",
+    "GanhosPID",
+    "MetricasDesempenho",
+    "SimuladorDrone",
+    "simular_trajetoria_completa",
+    "calcular_metricas",
+]
