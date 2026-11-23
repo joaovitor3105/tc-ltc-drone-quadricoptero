@@ -54,12 +54,22 @@ class ConfigModoDemo:
     ki: float
     kd: float
     ylim_theta: tuple[float, float]
+    zoom_saturacao_s: float | None
+    ylim_zoom_torque: tuple[float, float]
     titulo: str
     descricao_curta: str
     nota_rodape: str
 
 
 # Modos de demonstração (substituídos pelo backend da Issue #9 na integração final)
+# Nota sobre o modo `saturacao`:
+# Alocação rápida e bem amortecida (ω_n = 40 rad/s, ζ = 0,80 → Kp = 40,00, Kd = 1,60,
+# Ki = 10,00; MF = 69,8°), com derivada na medida e anti-windup por clamping condicional.
+# Como I = 0,025 kg·m² implica aceleração máxima α_max = 40 * 2,943 = 117,7 rad/s² (6745 °/s²),
+# qualquer resposta bem amortecida para 0° → 10° satura fisicamente por dezenas de ms no
+# arranque (aqui Tc_sol = +6,98 N·m grampeado em +2,943 N·m por 17,6 ms); por isso o modo
+# ativa o zoom de 0–80 ms no Gráfico 2, evidenciando Tc_solicitado vs Tc_aplicado mantendo
+# θ(t) suave e a escala padrão [-2°, 14°].
 MODOS_DEMO: dict[str, ConfigModoDemo] = {
     "nominal": ConfigModoDemo(
         nome="nominal",
@@ -67,6 +77,8 @@ MODOS_DEMO: dict[str, ConfigModoDemo] = {
         ki=8.00,
         kd=0.90,
         ylim_theta=(-2.0, 14.0),
+        zoom_saturacao_s=None,
+        ylim_zoom_torque=(-2.0, 7.8),
         titulo="Drone Quadricóptero (Tema 1) — Simulação Animada (Modo Nominal)",
         descricao_curta="PID ilustrativo nominal — todos os requisitos atendidos sem saturação",
         nota_rodape="Backend provisório (#10)",
@@ -74,12 +86,14 @@ MODOS_DEMO: dict[str, ConfigModoDemo] = {
     "saturacao": ConfigModoDemo(
         nome="saturacao",
         kp=40.00,
-        ki=15.00,
-        kd=0.08,
-        ylim_theta=(-2.0, 22.0),
+        ki=10.00,
+        kd=1.60,
+        ylim_theta=(-2.0, 14.0),
+        zoom_saturacao_s=0.08,
+        ylim_zoom_torque=(-2.0, 7.8),
         titulo="Drone Quadricóptero (Tema 1) — Demonstração de Saturação do Atuador",
-        descricao_curta="PID agressivo/subamortecido — saturação simétrica visível em ±2,943 N·m",
-        nota_rodape="Modo saturação (#10)",
+        descricao_curta="PID rápido e amortecido (ωn=40 rad/s, ζ=0,80) c/ anti-windup — saturação limpa em +2,943 N·m",
+        nota_rodape="Anti-windup (clamping)",
     ),
 }
 
@@ -224,8 +238,9 @@ def main(argv: list[str] | None = None) -> None:
     fps = args.fps if args.fps is not None else (15 if args.salvar is not None else 30)
     dpi = args.dpi if args.dpi is not None else (85 if args.salvar is not None else 120)
 
-    # 1) Simular trajetória com o backend provisório
-    traj = simular_backend_provisorio(cfg.kp, cfg.ki, cfg.kd)
+    # 1) Simular trajetória com o backend provisório (passo fino p/ nitidez no zoom de saturação)
+    dt_sim = 0.0002 if cfg.zoom_saturacao_s is not None else 0.0005
+    traj = simular_backend_provisorio(cfg.kp, cfg.ki, cfg.kd, dt=dt_sim)
     margem_fase = calcular_margem_fase_pid(cfg.kp, cfg.ki, cfg.kd)
     res_final = avaliar_requisitos(traj.t, traj.theta)
 
@@ -239,6 +254,8 @@ def main(argv: list[str] | None = None) -> None:
         titulo=cfg.titulo,
         subtitulo=subtitulo,
         ylim_theta=cfg.ylim_theta,
+        zoom_saturacao_s=cfg.zoom_saturacao_s,
+        ylim_zoom_torque=cfg.ylim_zoom_torque,
         margem_fase_deg=margem_fase,
         nota_rodape=cfg.nota_rodape,
         dpi=dpi,

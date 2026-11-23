@@ -289,7 +289,7 @@ O módulo `simulador/graficos.py` (`PainelGraficos`) aceita do backend, a cada i
 *(Campos complementares consumidos pelo quadro de variáveis do canto superior esquerdo: `omega` em $^\circ/\text{s}$, `fd` e `ft` em $\text{N}$ por motor.)*
 
 **Metadados estáticos opcionais e métodos de entrada em `PainelGraficos`:**
-- **Metadados do controlador (opcionais, informados uma vez na inicialização ou via `definir_metadados_controlador`):** `margem_fase_deg: float | None` (exibida no rodapé técnico do retângulo de requisitos) e `nota_rodape: str | None`.
+- **Metadados do controlador (opcionais, informados uma vez na inicialização ou via `definir_metadados_controlador`):** `margem_fase_deg: float | None` (exibida no rodapé técnico do retângulo de requisitos) e `nota_rodape: str | None` (ex.: indicação de anti-windup por clamping). Para cenários de demonstração de saturação com resposta rápida bem amortecida, `PainelGraficos` também aceita `zoom_saturacao_s: float | None` (ex.: `0.08` para exibir um zoom animado de `0–80 ms` no Gráfico 2 evidenciando $T_{c,\text{sol}}$ vs. $T_{c,\text{apl}}$).
 - **Métodos de atualização compatíveis com `FuncAnimation(..., blit=True)`:**
   - `atualizar(estado)` — recebe 1 amostra (`dict` ou objeto com os 7 campos acima), acumula no histórico e retorna a lista de artistas dinâmicos;
   - `atualizar_lote(estados)` ou `registrar_passo(estado)` + `renderizar()` — permite integrar a física em passo fino ($\Delta t = 0{,}0005\text{–}0{,}001\text{ s}$) e renderizar a $20\text{–}30\text{ FPS}$ sem perder picos curtos de saturação;

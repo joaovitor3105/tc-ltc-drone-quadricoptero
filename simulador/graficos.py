@@ -195,6 +195,8 @@ class PainelGraficos:
         theta_ref_deg: float = THETA_REF_DEG,
         ylim_theta: tuple[float, float] = (-2.0, 14.0),
         ylim_torque: tuple[float, float] = (-3.5, 3.5),
+        zoom_saturacao_s: float | None = None,
+        ylim_zoom_torque: tuple[float, float] = (-2.0, 7.8),
         margem_fase_deg: float | None = None,
         nota_rodape: str | None = None,
         figsize: tuple[float, float] = (12.0, 7.5),
@@ -209,6 +211,8 @@ class PainelGraficos:
         self.theta_ref_deg = float(theta_ref_deg)
         self.ylim_theta = (float(ylim_theta[0]), float(ylim_theta[1]))
         self.ylim_torque = (float(ylim_torque[0]), float(ylim_torque[1]))
+        self._zoom_saturacao_s = float(zoom_saturacao_s) if zoom_saturacao_s is not None else None
+        self._ylim_zoom_torque = (float(ylim_zoom_torque[0]), float(ylim_zoom_torque[1]))
         self._margem_fase_deg = margem_fase_deg
         self._nota_rodape = nota_rodape
         self._modo_standalone = not any(eixos_passados)
@@ -285,6 +289,12 @@ class PainelGraficos:
         self._cache_sat_alerta: str | None = None
 
         # Artistas estáticos e dinâmicos criados uma única vez
+        self.ax_zoom_torque: Axes | None = None
+        self._zoom_tc_apl = None
+        self._zoom_tc_sol = None
+        self._zoom_tc_sat = None
+        self._zoom_ponto_tc = None
+
         self._configurar_grafico_theta()
         self._configurar_grafico_torque()
         self._configurar_retangulo_requisitos()
@@ -307,6 +317,14 @@ class PainelGraficos:
             self._banner_texto,
             self._texto_rodape,
         ]
+        if self.ax_zoom_torque is not None:
+            assert self._zoom_tc_apl is not None
+            assert self._zoom_tc_sol is not None
+            assert self._zoom_tc_sat is not None
+            assert self._zoom_ponto_tc is not None
+            self._artistas_dinamicos.extend(
+                [self._zoom_tc_apl, self._zoom_tc_sol, self._zoom_tc_sat, self._zoom_ponto_tc]
+            )
         self.limpar()
 
     # ------------------------------------------------------------------
@@ -578,10 +596,13 @@ class PainelGraficos:
         )
 
         # Badge dinâmico de alerta de saturação (Seção 3.2) em coordenadas do eixo
+        # Posicionado no quadrante inferior direito (livre da legenda e do zoom opcional)
+        badge_x, badge_y = (0.642, 0.195) if self._zoom_saturacao_s is not None else (0.455, 0.725)
+        badge_w, badge_h = (0.335, 0.095) if self._zoom_saturacao_s is not None else (0.33, 0.088)
         self._badge_sat_caixa = FancyBboxPatch(
-            (0.455, 0.725),
-            0.33,
-            0.088,
+            (badge_x, badge_y),
+            badge_w,
+            badge_h,
             transform=ax.transAxes,
             boxstyle="round,pad=0.010,rounding_size=0.022",
             facecolor=COR_FAIL_BG,
@@ -592,18 +613,68 @@ class PainelGraficos:
         )
         ax.add_patch(self._badge_sat_caixa)
         self._badge_sat_texto = ax.text(
-            0.62,
-            0.769,
+            badge_x + badge_w / 2.0,
+            badge_y + badge_h / 2.0,
             "⚠ SATURAÇÃO ATIVA",
             transform=ax.transAxes,
             color=COR_FAIL_FG,
-            fontsize=8.6,
+            fontsize=8.3 if self._zoom_saturacao_s is not None else 8.6,
             fontweight="bold",
             ha="center",
             va="center",
             zorder=9,
             visible=False,
         )
+
+        # Inset opcional de zoom nos primeiros ms para evidenciar o grampeamento Tc_sol vs Tc_apl
+        if self._zoom_saturacao_s is not None:
+            t_zoom_ms = self._zoom_saturacao_s * 1000.0
+            zy_min, zy_max = self._ylim_zoom_torque
+            axz = ax.inset_axes([0.48, 0.625, 0.485, 0.225])
+            axz.set_facecolor("#FFFFFF")
+            axz.set_title(
+                f"Zoom saturação inicial (0–{fmt_br(t_zoom_ms, 0)} ms): Tc_sol vs Tc_apl",
+                fontsize=7.8,
+                fontweight="bold",
+                color=COR_TEXTO_PRIMARIO,
+                pad=2.5,
+            )
+            axz.axhspan(TORQUE_MAX_HOVER_NM, zy_max, color=COR_ZONA_SAT, alpha=0.14, zorder=1)
+            if zy_min < TORQUE_MIN_HOVER_NM:
+                axz.axhspan(zy_min, TORQUE_MIN_HOVER_NM, color=COR_ZONA_SAT, alpha=0.14, zorder=1)
+                axz.axhline(TORQUE_MIN_HOVER_NM, color=COR_SATURACAO, linestyle="--", linewidth=1.2, zorder=2)
+            axz.axhline(0.0, color="#94A3B8", linewidth=0.8, alpha=0.8, zorder=1)
+            axz.axhline(TORQUE_MAX_HOVER_NM, color=COR_SATURACAO, linestyle="--", linewidth=1.2, zorder=2)
+
+            (self._zoom_tc_apl,) = axz.plot([], [], color=COR_TC_APLICADO, linewidth=2.0, zorder=4)
+            (self._zoom_tc_sol,) = axz.plot(
+                [], [], color=COR_TC_SOLICITADO, linestyle=":", linewidth=1.8, alpha=0.95, zorder=5
+            )
+            (self._zoom_tc_sat,) = axz.plot(
+                [], [], color=COR_SATURACAO, linewidth=3.2, solid_capstyle="round", zorder=6
+            )
+            (self._zoom_ponto_tc,) = axz.plot(
+                [],
+                [],
+                linestyle="None",
+                marker="o",
+                markersize=5.2,
+                markerfacecolor=COR_TC_APLICADO,
+                markeredgecolor="#FFFFFF",
+                markeredgewidth=1.0,
+                zorder=7,
+            )
+
+            axz.set_xlim(0.0, t_zoom_ms)
+            axz.set_ylim(zy_min, zy_max)
+            axz.set_xlabel("t [ms]", fontsize=7.6, color=COR_TEXTO_SECUNDARIO, labelpad=1)
+            axz.set_ylabel("Tc [N·m]", fontsize=7.6, color=COR_TEXTO_SECUNDARIO, labelpad=2)
+            axz.tick_params(axis="both", labelsize=7.4, pad=2)
+            axz.grid(True, linestyle=":", color=COR_GRADE, linewidth=0.7, alpha=0.8)
+            for spine in axz.spines.values():
+                spine.set_edgecolor("#94A3B8")
+                spine.set_linewidth(1.0)
+            self.ax_zoom_torque = axz
 
         ax.set_xlim(0.0, TEMPO_TOTAL_S)
         ax.set_xticks(np.arange(0, int(TEMPO_TOTAL_S) + 1, 1))
@@ -856,6 +927,17 @@ class PainelGraficos:
         self._ponto_tc.set_data([], [])
         self._ponto_tc.set_markerfacecolor(COR_TC_APLICADO)
 
+        if self.ax_zoom_torque is not None:
+            assert self._zoom_tc_apl is not None
+            assert self._zoom_tc_sol is not None
+            assert self._zoom_tc_sat is not None
+            assert self._zoom_ponto_tc is not None
+            self._zoom_tc_apl.set_data([], [])
+            self._zoom_tc_sol.set_data([], [])
+            self._zoom_tc_sat.set_data([], [])
+            self._zoom_ponto_tc.set_data([], [])
+            self._zoom_ponto_tc.set_markerfacecolor(COR_TC_APLICADO)
+
         self._badge_sat_caixa.set_visible(False)
         self._badge_sat_texto.set_visible(False)
 
@@ -864,7 +946,7 @@ class PainelGraficos:
             self._aplicar_estilo_badge(idx, StatusRequisito.AGUARDANDO)
 
         self._atualizar_banner(StatusRequisito.AGUARDANDO, 0, 0)
-        self._atualizar_rodape(t_atual=0.0, pico_tc_sol=0.0, houve_sat=False)
+        self._atualizar_rodape(t_atual=0.0, pico_tc_sol=0.0, houve_sat=False, duracao_sat_ms=0.0)
         return self._artistas_dinamicos
 
     def registrar_passo(self, estado: EstadoSimulacao | Mapping[str, Any]) -> None:
@@ -958,15 +1040,44 @@ class PainelGraficos:
         if houve_sat:
             tc_sat = np.where(sat_arr, tc_apl_arr, np.nan)
             self._linha_tc_sat.set_data(t_arr, tc_sat)
+            if len(t_arr) >= 2:
+                dts = np.diff(t_arr)
+                duracao_sat_ms = float(np.sum(dts[sat_arr[:-1]])) * 1000.0
+            else:
+                duracao_sat_ms = 0.0
         else:
             self._linha_tc_sat.set_data([], [])
+            duracao_sat_ms = 0.0
 
         self._ponto_tc.set_data([t_arr[-1]], [tc_apl_arr[-1]])
         self._ponto_tc.set_markerfacecolor(COR_SATURACAO if sat_ativa else COR_TC_APLICADO)
         self._atualizar_alerta_saturacao(sat_ativa=sat_ativa, houve_sat=houve_sat)
 
+        # 3b) Atualizar inset opcional de zoom de saturação
+        if self.ax_zoom_torque is not None and self._zoom_saturacao_s is not None:
+            assert self._zoom_tc_apl is not None
+            assert self._zoom_tc_sol is not None
+            assert self._zoom_tc_sat is not None
+            assert self._zoom_ponto_tc is not None
+            mask_z = t_arr <= self._zoom_saturacao_s + 1e-9
+            t_z_ms = t_arr[mask_z] * 1000.0
+            apl_z = tc_apl_arr[mask_z]
+            sol_z = tc_sol_arr[mask_z]
+            sat_z = sat_arr[mask_z]
+            self._zoom_tc_apl.set_data(t_z_ms, apl_z)
+            self._zoom_tc_sol.set_data(t_z_ms, sol_z)
+            if np.any(sat_z):
+                self._zoom_tc_sat.set_data(t_z_ms, np.where(sat_z, apl_z, np.nan))
+            else:
+                self._zoom_tc_sat.set_data([], [])
+            if len(t_z_ms) > 0 and t_arr[-1] <= self._zoom_saturacao_s + 1e-9:
+                self._zoom_ponto_tc.set_data([t_z_ms[-1]], [apl_z[-1]])
+                self._zoom_ponto_tc.set_markerfacecolor(COR_SATURACAO if sat_ativa else COR_TC_APLICADO)
+            else:
+                self._zoom_ponto_tc.set_data([], [])
+
         # 4) Atualizar Retângulo de Requisitos
-        self._atualizar_retangulo(res, float(np.max(np.abs(tc_sol_arr))), houve_sat)
+        self._atualizar_retangulo(res, float(np.max(np.abs(tc_sol_arr))), houve_sat, duracao_sat_ms)
 
         return self._artistas_dinamicos
 
@@ -1042,13 +1153,19 @@ class PainelGraficos:
         t_atual: float,
         pico_tc_sol: float,
         houve_sat: bool,
+        duracao_sat_ms: float = 0.0,
     ) -> None:
         partes_l1: list[str] = []
         if self._margem_fase_deg is not None:
             partes_l1.append(
                 f"MF: {fmt_br(self._margem_fase_deg, 1)}° (≥ {fmt_br(REQ_MARGEM_FASE_MIN_DEG, 0)}°)"
             )
-        sat_tag = " [SAT]" if houve_sat else ""
+        if houve_sat and duracao_sat_ms > 0.0:
+            sat_tag = f" [SAT {fmt_br(duracao_sat_ms, 1)} ms]"
+        elif houve_sat:
+            sat_tag = " [SAT]"
+        else:
+            sat_tag = ""
         partes_l1.append(f"Pico |Tc_sol|: {fmt_br(pico_tc_sol, 2)} N·m{sat_tag}")
         linha1 = "  |  ".join(partes_l1)
 
@@ -1064,6 +1181,7 @@ class PainelGraficos:
         res: ResultadoRequisitos,
         pico_tc_sol: float,
         houve_sat: bool,
+        duracao_sat_ms: float = 0.0,
     ) -> None:
         # 1. Tempo de subida
         if res.t_r is not None:
@@ -1109,4 +1227,9 @@ class PainelGraficos:
             self._aplicar_estilo_badge(idx, status)
 
         self._atualizar_banner(res.status_geral, res.total_aprovados, res.total_aguardando)
-        self._atualizar_rodape(t_atual=res.t_atual, pico_tc_sol=pico_tc_sol, houve_sat=houve_sat)
+        self._atualizar_rodape(
+            t_atual=res.t_atual,
+            pico_tc_sol=pico_tc_sol,
+            houve_sat=houve_sat,
+            duracao_sat_ms=duracao_sat_ms,
+        )
