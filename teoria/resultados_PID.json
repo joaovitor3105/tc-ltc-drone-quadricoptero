@@ -1,0 +1,199 @@
+{
+  "metadados": {
+    "planta": "G(s) = 40/s^2",
+    "controlador": "C(s) = K_P + K_I/s + K_D s",
+    "malha_fechada": "den = s^3 + 40 K_D s^2 + 40 K_P s + 40 K_I",
+    "alocacao": "(s^2 + 2 zeta wn s + wn^2)(s + p)",
+    "simulacao_linear": "derivada na medida, sem saturação, dt = 1e-4 s",
+    "simulacao_realizavel": "chute derivativo só em t = 0, anti-windup, |Tc| <= 2,943 N·m, dt = 1e-4 s",
+    "projeto_final": "PID-3"
+  },
+  "configuracoes": [
+    {
+      "id": "PID_Kp0.54_Ki0.4_Kd0.165",
+      "controlador": "PID",
+      "rotulo": "PID-1",
+      "projeto_polos": {
+        "zeta": 0.7,
+        "wn_rad_s": 4.0,
+        "polo_real": 1.0
+      },
+      "ganhos": {
+        "K_P": 0.54,
+        "K_I": 0.4,
+        "K_D": 0.165
+      },
+      "ganhos_finais_simulador": false,
+      "estabilidade": "estável",
+      "polos_malha_fechada": [
+        "-2.8000 + j2.8566",
+        "-2.8000 - j2.8566",
+        "-1.0000"
+      ],
+      "zeros_derivada_no_erro": [
+        "-2.1398",
+        "-1.1329"
+      ],
+      "zero_derivada_na_medida": -0.7407,
+      "linear": {
+        "t_r_s": 0.3745,
+        "t_s_s": 3.2081,
+        "M_p_pct": 24.7405,
+        "e_ss_deg": 0.1172,
+        "t_rec_s": 3.9262,
+        "e_fim_deg": 0.0251
+      },
+      "realizavel": {
+        "t_r_s": 0.3754,
+        "t_s_s": 3.1959,
+        "M_p_pct": 24.5521,
+        "e_ss_deg": 0.1158,
+        "t_rec_s": 3.9261,
+        "e_fim_deg": 0.0251
+      },
+      "t_r_s": 0.3754,
+      "t_s_s": 3.1959,
+      "M_p_pct": 24.5521,
+      "e_ss_deg": 0.1158,
+      "t_rec_s": 3.9261,
+      "e_fim_deg": 0.0251,
+      "margem_fase_deg": 63.78,
+      "omega_cg_rad_s": 6.9922,
+      "margem_reducao_ganho_dB": 19.0,
+      "margem_aumento_ganho": "infinita",
+      "impulso_derivativo_no_erro_Nms": 0.0288,
+      "torque_inicial_derivada_na_medida_Nm": 0.0942,
+      "torque_max_solicitado_Nm": 288.0736,
+      "torque_max_aplicado_Nm": 2.943,
+      "torque_max_aplicado_apos_degrau_Nm": 0.0923,
+      "saturacao_ocorre": true,
+      "empuxo_motor_min_N": 0.0,
+      "empuxo_motor_max_N": 7.3575,
+      "atende_requisitos": false
+    },
+    {
+      "id": "PID_Kp5.425_Ki5_Kd0.8",
+      "controlador": "PID",
+      "rotulo": "PID-2",
+      "projeto_polos": {
+        "zeta": 2.4,
+        "wn_rad_s": 5.0,
+        "polo_real": 8.0
+      },
+      "ganhos": {
+        "K_P": 5.425,
+        "K_I": 5.0,
+        "K_D": 0.8
+      },
+      "ganhos_finais_simulador": false,
+      "estabilidade": "estável",
+      "polos_malha_fechada": [
+        "-22.9087",
+        "-8.0000",
+        "-1.0913"
+      ],
+      "zeros_derivada_no_erro": [
+        "-5.6811",
+        "-1.1001"
+      ],
+      "zero_derivada_na_medida": -0.9217,
+      "linear": {
+        "t_r_s": 0.2029,
+        "t_s_s": 2.2129,
+        "M_p_pct": 10.091,
+        "e_ss_deg": 0.0378,
+        "t_rec_s": 1.257,
+        "e_fim_deg": 0.0011
+      },
+      "realizavel": {
+        "t_r_s": 0.203,
+        "t_s_s": 2.211,
+        "M_p_pct": 10.07,
+        "e_ss_deg": 0.0378,
+        "t_rec_s": 1.2569,
+        "e_fim_deg": 0.0011
+      },
+      "t_r_s": 0.203,
+      "t_s_s": 2.211,
+      "M_p_pct": 10.07,
+      "e_ss_deg": 0.0378,
+      "t_rec_s": 1.2569,
+      "e_fim_deg": 0.0011,
+      "margem_fase_deg": 78.15,
+      "omega_cg_rad_s": 32.5037,
+      "margem_reducao_ganho_dB": 30.81,
+      "margem_aumento_ganho": "infinita",
+      "impulso_derivativo_no_erro_Nms": 0.1396,
+      "torque_inicial_derivada_na_medida_Nm": 0.9468,
+      "torque_max_solicitado_Nm": 1397.2102,
+      "torque_max_aplicado_Nm": 2.943,
+      "torque_max_aplicado_apos_degrau_Nm": 0.9374,
+      "saturacao_ocorre": true,
+      "empuxo_motor_min_N": 0.0,
+      "empuxo_motor_max_N": 7.3575,
+      "atende_requisitos": false
+    },
+    {
+      "id": "PID_Kp7.825_Ki7.5_Kd0.9",
+      "controlador": "PID",
+      "rotulo": "PID-3",
+      "projeto_polos": {
+        "zeta": 2.4,
+        "wn_rad_s": 5.0,
+        "polo_real": 12.0
+      },
+      "ganhos": {
+        "K_P": 7.825,
+        "K_I": 7.5,
+        "K_D": 0.9
+      },
+      "ganhos_finais_simulador": true,
+      "estabilidade": "estável",
+      "polos_malha_fechada": [
+        "-22.9087",
+        "-12.0000",
+        "-1.0913"
+      ],
+      "zeros_derivada_no_erro": [
+        "-7.5976",
+        "-1.0968"
+      ],
+      "zero_derivada_na_medida": -0.9585,
+      "linear": {
+        "t_r_s": 0.1606,
+        "t_s_s": 1.9058,
+        "M_p_pct": 8.7234,
+        "e_ss_deg": 0.0271,
+        "t_rec_s": 0.8427,
+        "e_fim_deg": 0.0007
+      },
+      "realizavel": {
+        "t_r_s": 0.1606,
+        "t_s_s": 1.9042,
+        "M_p_pct": 8.7073,
+        "e_ss_deg": 0.027,
+        "t_rec_s": 0.8427,
+        "e_fim_deg": 0.0007
+      },
+      "t_r_s": 0.1606,
+      "t_s_s": 1.9042,
+      "M_p_pct": 8.7073,
+      "e_ss_deg": 0.027,
+      "t_rec_s": 0.8427,
+      "e_fim_deg": 0.0007,
+      "margem_fase_deg": 76.62,
+      "omega_cg_rad_s": 36.7765,
+      "margem_reducao_ganho_dB": 31.49,
+      "margem_aumento_ganho": "infinita",
+      "impulso_derivativo_no_erro_Nms": 0.1571,
+      "torque_inicial_derivada_na_medida_Nm": 1.3657,
+      "torque_max_solicitado_Nm": 1572.162,
+      "torque_max_aplicado_Nm": 2.943,
+      "torque_max_aplicado_apos_degrau_Nm": 1.3551,
+      "saturacao_ocorre": true,
+      "empuxo_motor_min_N": 0.0,
+      "empuxo_motor_max_N": 7.3575,
+      "atende_requisitos": true
+    }
+  ]
+}
