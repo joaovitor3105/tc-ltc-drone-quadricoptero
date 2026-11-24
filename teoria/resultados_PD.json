@@ -157,8 +157,8 @@
       "saturacao_ocorre": true,
       "empuxo_motor_min_N": 0.0,
       "empuxo_motor_max_N": 7.3575,
-      "atende_requisitos_ideal": true,
-      "atende_requisitos": true
+      "atende_requisitos_ideal": false,
+      "atende_requisitos": false
     }
   ]
 }

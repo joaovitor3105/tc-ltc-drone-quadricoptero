@@ -10,7 +10,7 @@
 ---
 
 ### Item 16 — Requisitos
-Idênticos aos da Seção 2 (Item 16): $t_r \le 0{,}8\text{ s}$, $t_s \le 2\text{ s}$, $M_p \le 10\%$, $e_{ss} \le 0{,}5^\circ$, $\text{MF} \ge 45^\circ$ e desvio final após a perturbação $\le 0{,}5^\circ$.
+Idênticos aos da Seção 2 (Item 16): $t_r \le 0{,}8\text{ s}$, $t_s \le 2\text{ s}$, $M_p \le 10\%$, $e_{ss} \le 0{,}5^\circ$, $\text{MF} \ge 45^\circ$ e, após a perturbação, (f) retorno à faixa de $\pm 2\%$ ($\pm 0{,}2^\circ$) em até $2\text{ s}$ com desvio final $\le 0{,}5^\circ$.
 
 ### Item 17 — Funções de Transferência
 $$C_{PD}(s) = K_P + K_D s, \qquad L_{PD}(s) = C(s)G(s) = \frac{40(K_D s + K_P)}{s^2}$$
@@ -54,14 +54,14 @@ Duas simulações são apresentadas:
 
 ![Fig. 13 — Resposta ao degrau com PD](figuras/fig13_resposta_degrau_PD.png)
 
-| Config. | Modelo | $t_r$ [s] | $t_s$ [s] | $M_p$ [%] | $e_{ss}$ [°] | Atende? |
+| Config. | Modelo | $t_r$ [s] | $t_s$ [s] | $M_p$ [%] | $e_{ss}$ [°] | Degrau atende? |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
 | PD-1 | ideal | 0,212 | 1,220 | **21,03** | 0,000 | Não |
-| PD-1 | realizável | 0,531 | 1,490 | 4,60 | 0,000 | (degrau sim) |
+| PD-1 | realizável | 0,531 | 1,490 | 4,60 | 0,000 | Sim |
 | PD-2 | ideal | 0,086 | 0,584 | **15,65** | 0,000 | Não |
-| PD-2 | realizável | 0,320 | 0,518 | 0,18 | 0,000 | (degrau sim) |
-| **PD-3** | ideal | 0,037 | 0,361 | 7,19 | 0,000 | **Sim** |
-| **PD-3** | realizável | 0,394 | 0,715 | 0,00 | 0,000 | **Sim** |
+| PD-2 | realizável | 0,320 | 0,518 | 0,18 | 0,000 | Sim |
+| **PD-3** | ideal | 0,037 | 0,361 | 7,19 | 0,000 | Sim |
+| **PD-3** | realizável | 0,394 | 0,715 | 0,00 | 0,000 | Sim |
 
 Como $G(s)$ é do tipo 2 (dois integradores), o erro estacionário ao degrau é **nulo** para qualquer PD estável: $e_{ss} = \lim_{s\to0}\frac{s^2}{s^2 + 40K_Ds + 40K_P}\cdot\frac{\theta_{\text{ref}}}{s}\cdot s = 0$.
 
@@ -99,11 +99,11 @@ $$\theta_{\text{pert}}(\infty) = \lim_{s\to0} s\cdot\frac{40}{s^2 + 40K_Ds + 40K
 
 ![Fig. 16 — Perturbação com PD](figuras/fig16_perturbacao_PD.png)
 
-| Config. | Desvio final teórico | Simulado | $\le 0{,}5^\circ$? |
+| Config. | Desvio final teórico | Simulado | $\le 0{,}5^\circ$? | Volta a $\pm 0{,}2^\circ$? |
 | :--- | :---: | :---: | :---: |
-| PD-1 | $7{,}162^\circ$ | $7{,}162^\circ$ | Não |
-| PD-2 | $1{,}432^\circ$ | $1{,}432^\circ$ | Não |
-| **PD-3** | $0{,}477^\circ$ | $0{,}477^\circ$ | **Sim (por pouco)** |
+| PD-1 | $7{,}162^\circ$ | $7{,}162^\circ$ | Não | Não |
+| PD-2 | $1{,}432^\circ$ | $1{,}432^\circ$ | Não | Não |
+| **PD-3** | $0{,}477^\circ$ | $0{,}477^\circ$ | Sim (por pouco) | **Não** |
 
 ### Item 24 — Demonstração Matemática da Limitação do PD
 O erro devido à perturbação constante é
@@ -112,7 +112,8 @@ $$e_{\text{pert}}(\infty) = -\frac{T_{\text{pert}}}{K_P} \neq 0 \quad \text{para
 
 Consequências:
 - O erro só diminui aumentando $K_P$. Para atender $0{,}5^\circ$ é preciso $K_P \ge 5{,}73$, o que exige $K_D$ alto (para segurar o sobressinal), piorando o impulso derivativo e a sensibilidade a ruído.
-- O PD-3 atende **todos** os requisitos, mas com folga de só $0{,}023^\circ$ no erro de perturbação: qualquer perturbação $> 0{,}0524\text{ N}\cdot\text{m}$ já reprova.
+- O PD-3 atende todos os requisitos do degrau e a margem de fase, e o desvio final ($0{,}477^\circ$) fica dentro de $0{,}5^\circ$, com folga de só $0{,}023^\circ$. Mas ele **não volta para a faixa de $\pm 0{,}2^\circ$** do requisito (f) e, por isso, **não atende** a recuperação da perturbação.
+- Para voltar à faixa seria preciso $0{,}05/K_P \le 0{,}2^\circ$, ou seja, $K_P \ge 14{,}3\text{ N}\cdot\text{m/rad}$. Testado no mesmo modelo realizável, $K_P = 15$ e $K_D = 1{,}6$ passam ($t_r = 0{,}20\text{ s}$, $t_s = 0{,}36\text{ s}$, desvio de $0{,}191^\circ$). Porém a folga até a borda da faixa é de $0{,}009^\circ$, e o torque após o degrau chega a $2{,}60\text{ N}\cdot\text{m}$ ($88\%$ do limite de $2{,}943\text{ N}\cdot\text{m}$). Um vento só $5\%$ mais forte já reprova. O PD só "passa" na borda; ele não rejeita a perturbação.
 - A anulação completa do erro exige ação integral — **PID** (Seção do `@hugnarok`, Issue #7).
 
 ---
@@ -124,4 +125,4 @@ Valores da simulação realizável (com saturação), exportados em [`teoria/res
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | PD-1 | $(0{,}4;\,0;\,0{,}14)$ | Estável | 0,531 | 1,490 | 4,60 | 0,000 | 7,162 | $\infty$ | 65,16 | 0,068 | Não |
 | PD-2 | $(2{,}0;\,0;\,0{,}40)$ | Estável | 0,320 | 0,518 | 0,18 | 0,000 | 1,432 | $\infty$ | 73,33 | 0,344 | Não |
-| **PD-3** | $(6{,}0;\,0;\,1{,}20)$ | Estável | 0,394 | 0,715 | 0,00 | 0,000 | 0,477 | $\infty$ | 84,08 | 1,033 | **Sim** |
+| **PD-3** | $(6{,}0;\,0;\,1{,}20)$ | Estável | 0,394 | 0,715 | 0,00 | 0,000 | 0,477 | $\infty$ | 84,08 | 1,033 | Não (recuperação) |
