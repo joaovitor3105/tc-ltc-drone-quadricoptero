@@ -168,6 +168,9 @@ def atende(m: dict[str, Any], mf: float, e_pert: float) -> bool:
         and m["e_ss_deg"] <= REQ_ERRO_REGIME_MAX_DEG
         and mf >= REQ_MARGEM_FASE_MIN_DEG
         and e_pert <= REQ_ERRO_REGIME_MAX_DEG
+        # Item 16(f): recuperação à faixa de ±2% em até 2 s após a perturbação
+        and m["t_rec_s"] is not None
+        and m["t_rec_s"] <= REQ_TEMPO_ACOMODACAO_MAX_S
     )
 
 
