@@ -61,7 +61,7 @@ COR_CABECALHO_DESTAQUE = "#93C5FD"
 COR_PAINEL = "#1E293B"
 COR_PAINEL_BORDA = "#334155"
 COR_PAINEL_TITULO = "#5EEAD4"
-COR_PAINEL_ROTULO = "#CBD5E1"
+COR_PAINEL_ROTULO = "#7DD3FC"
 COR_PAINEL_VALOR = "#FFFFFF"
 COR_PAINEL_NOTA = "#5EEAD4"
 COR_ALERTA = "#F87171"
@@ -205,15 +205,13 @@ class SimuladorPrincipal:
             fontsize=17, fontweight="bold", ha="center", va="center",
         )
         self.fig.text(
-            0.972, 0.967, f"Modo: {self.modo.titulo}", color="#CBD5E1",
-            fontsize=11, ha="right", va="center",
+            0.972, 0.967, f"Modo: {self.modo.titulo}", color="#5EEAD4",
+            fontsize=11.5, fontweight="bold", ha="right", va="center",
         )
         self.fig.text(
-            0.5, 0.008,
-            "Espaço: pausa/continua  ·  R: reinicia  ·  Planta I·θ'' = Tc + T_pert  ·  "
-            f"Degrau 0° → 10°  ·  Vento +{fmt_br(TORQUE_PERTURBACAO_NM)} N·m a partir de "
-            f"t = {fmt_br(TEMPO_PERTURBACAO_S, 0)} s",
-            color=COR_TEXTO_2, fontsize=9, ha="center", va="bottom",
+            0.344, 0.012,
+            "Espaço: Pausar / Continuar   ·   R: Reiniciar",
+            color=COR_TEXTO, fontsize=10.2, fontweight="bold", ha="center", va="bottom",
         )
 
     def _criar_painel_variaveis(self) -> None:
@@ -250,16 +248,16 @@ class SimuladorPrincipal:
         y0, passo = 0.80, 0.093
         for i, (rotulo, nota) in enumerate(rotulos):
             y = y0 - i * passo
-            ax.text(0.08, y, rotulo, color=COR_PAINEL_ROTULO, fontsize=10.0, family="DejaVu Sans Mono", va="center")
+            ax.text(0.08, y, rotulo, color=COR_PAINEL_ROTULO, fontsize=10.4, fontweight="bold", family="DejaVu Sans Mono", va="center")
             self._txt_valor[rotulo] = ax.text(
-                0.32, y, "", color=COR_PAINEL_VALOR, fontsize=10.2, fontweight="bold",
+                0.32, y, "", color=COR_PAINEL_VALOR, fontsize=10.4, fontweight="bold",
                 family="DejaVu Sans Mono", va="center",
             )
             self._txt_nota[rotulo] = ax.text(
-                0.92, y, nota, color=COR_PAINEL_NOTA, fontsize=8.6, fontweight="bold", ha="right", va="center",
+                0.92, y, nota, color=COR_PAINEL_NOTA, fontsize=9.2, fontweight="bold", ha="right", va="center",
             )
         self._txt_velocidade = ax.text(
-            0.5, 0.025, "", color=COR_VENTO_ON, fontsize=8.2, fontweight="bold", ha="center", va="bottom",
+            0.5, 0.025, "", color=COR_VENTO_ON, fontsize=8.8, fontweight="bold", ha="center", va="bottom",
         )
 
     def _desenhar_equacao(self) -> None:
@@ -277,29 +275,22 @@ class SimuladorPrincipal:
         )
         ax.add_patch(
             FancyBboxPatch(
-                (0.015, 0.80), 0.97, 0.18, boxstyle="round,pad=0.0,rounding_size=0.03",
+                (0.015, 0.81), 0.97, 0.17, boxstyle="round,pad=0.0,rounding_size=0.03",
                 facecolor=COR_CABECALHO, edgecolor=COR_CABECALHO, zorder=1,
             )
         )
-        ax.text(0.5, 0.915, "EQUAÇÃO DO CONTROLADOR PID", color="#FFFFFF", fontsize=12.5, fontweight="bold",
-                ha="center", va="center", zorder=2)
-        ax.text(0.5, 0.845, r"Formato Seção 1.1:  $C(s) = K_P + \dfrac{K_I}{s} + K_D\,s$", color="#CBD5E1", fontsize=9.2,
+        ax.text(0.5, 0.895, "EQUAÇÃO DO CONTROLADOR PID", color="#FFFFFF", fontsize=13.5, fontweight="bold",
                 ha="center", va="center", zorder=2)
 
         g = self.modo.ganhos
         kp, ki, kd = (fmt_ganho(v).replace(",", "{,}") for v in (g.kp, g.ki, g.kd))
         self.texto_equacao = rf"$C(s) = {kp} + \dfrac{{{ki}}}{{s}} + {kd}\,s$"
-        ax.text(0.5, 0.54, self.texto_equacao, color=COR_TEXTO, fontsize=24, ha="center", va="center")
-        ax.plot([0.10, 0.90], [0.35, 0.35], color="#E2E8F0", lw=1.2)
+        ax.text(0.5, 0.54, self.texto_equacao, color=COR_TEXTO, fontsize=25, ha="center", va="center")
+        ax.plot([0.10, 0.90], [0.30, 0.30], color="#CBD5E1", lw=1.2)
         ax.text(
-            0.5, 0.24,
+            0.5, 0.17,
             f"Planta $G(s) = 40/s^2$   ·   Margem de Fase = {fmt_br(self.margem_fase_deg, 1)}°",
-            color=COR_LINK, fontsize=10.5, fontweight="bold", ha="center", va="center",
-        )
-        ax.text(
-            0.5, 0.11,
-            f"{self.modo.descricao_ganhos}   ·   Anti-windup por clamping",
-            color=COR_TEXTO_2, fontsize=9.2, ha="center", va="center",
+            color=COR_LINK, fontsize=11.8, fontweight="bold", ha="center", va="center",
         )
 
     # ------------------------------------------------------------------
@@ -328,7 +319,7 @@ class SimuladorPrincipal:
             no_limite = empuxo <= 1e-6 or empuxo >= EMPUXO_MOTOR_MAX_N - 1e-6
             self._txt_valor[chave].set_color(COR_ALERTA if no_limite else COR_PAINEL_VALOR)
         self._txt_nota["vento"].set_text("ON" if e.vento_ativo else "OFF")
-        self._txt_nota["vento"].set_color(COR_VENTO_ON if e.vento_ativo else "#64748B")
+        self._txt_nota["vento"].set_color(COR_VENTO_ON if e.vento_ativo else "#E2E8F0")
         self._txt_velocidade.set_text(
             f"câmera lenta ×{fmt_br(self.modo.fator_camera_lenta)}" if self._camera_lenta_ativa else ""
         )
