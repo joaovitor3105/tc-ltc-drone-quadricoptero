@@ -362,50 +362,50 @@ class PalcoDrone:
         )
         self.ax.text(
             x0 + largura / 2, y0 + altura - 6.5,
-            "INCLINAÇÃO (PITCH)", fontsize=7.2, color="#38BDF8", fontweight="bold",
+            "INCLINAÇÃO (PITCH)", fontsize=8.8, color="#38BDF8", fontweight="bold",
             ha="center", va="center", zorder=9
         )
 
         # Geometria do dial transferidor angular
-        cx = x0 + largura / 2
-        cy = y0 + 38.0
-        R = 23.5
+        cx = x0 + largura / 2 - 2.0
+        cy = y0 + 40.0
+        R = 23.0
         self._cx_pitch = cx
         self._cy_pitch = cy
         self._r_pitch = R
 
         # Fundo do mostrador circular
-        self.ax.add_patch(Circle((cx, cy), R + 1.5, facecolor="#111C38", edgecolor="#334155", lw=0.7, zorder=8))
+        self.ax.add_patch(Circle((cx, cy), R + 1.5, facecolor="#111C38", edgecolor="#475569", lw=0.9, zorder=8))
 
         # Arco guia de -10° a +25°
         angulos_rad = np.linspace(math.radians(-10), math.radians(25), 36)
-        self.ax.plot(cx + R * np.cos(angulos_rad), cy + R * np.sin(angulos_rad), color="#334155", lw=1.0, zorder=9)
+        self.ax.plot(cx + R * np.cos(angulos_rad), cy + R * np.sin(angulos_rad), color="#64748B", lw=1.2, zorder=9)
 
-        # Linha e marcação de 0° (horizontal)
-        self.ax.plot([cx, cx + R], [cy, cy], color="#94A3B8", linestyle=(0, (1.5, 1.5)), lw=1.1, zorder=9)
-        self.ax.text(cx + R + 1.2, cy, "0°", fontsize=7.2, color="#94A3B8", ha="left", va="center", zorder=9)
+        # Linha e marcação de 0° (horizontal) em branco nítido
+        self.ax.plot([cx, cx + R], [cy, cy], color="#FFFFFF", linestyle=(0, (1.5, 1.5)), lw=1.3, alpha=0.85, zorder=9)
+        self.ax.text(cx + R + 1.6, cy - 0.6, "0°", fontsize=8.8, color="#FFFFFF", fontweight="bold", ha="left", va="center", zorder=9)
 
-        # Linha e marcação de referência 10°
+        # Linha e marcação de referência 10° em ciano brilhante
         rad_ref = math.radians(THETA_REF_DEG)
         xref = cx + R * math.cos(rad_ref)
         yref = cy + R * math.sin(rad_ref)
-        self.ax.plot([cx, xref], [cy, yref], color="#0EA5E9", linestyle=(0, (1.5, 1.5)), lw=1.2, zorder=9)
-        self.ax.text(xref + 1.2, yref + 0.8, "10°", fontsize=7.2, color="#38BDF8", fontweight="bold", ha="left", va="bottom", zorder=9)
+        self.ax.plot([cx, xref], [cy, yref], color="#38BDF8", linestyle=(0, (1.5, 1.5)), lw=1.4, zorder=9)
+        self.ax.text(xref + 1.4, yref + 1.2, "10°", fontsize=9.2, color="#38BDF8", fontweight="bold", ha="left", va="bottom", zorder=9)
 
         # Ticks secundários (-5°, +5°, +15°, +20°)
         for deg in (-5, 5, 15, 20):
             r_rad = math.radians(deg)
-            x_in = cx + (R - 2.5) * math.cos(r_rad)
-            y_in = cy + (R - 2.5) * math.sin(r_rad)
+            x_in = cx + (R - 2.8) * math.cos(r_rad)
+            y_in = cy + (R - 2.8) * math.sin(r_rad)
             x_out = cx + R * math.cos(r_rad)
             y_out = cy + R * math.sin(r_rad)
-            self.ax.plot([x_in, x_out], [y_in, y_out], color="#475569", lw=0.7, zorder=9)
+            self.ax.plot([x_in, x_out], [y_in, y_out], color="#94A3B8", lw=0.9, zorder=9)
 
         # Pivô central
-        self.ax.add_patch(Circle((cx, cy), 2.2, facecolor="#4ADE80", edgecolor="#14532D", lw=0.6, zorder=11))
+        self.ax.add_patch(Circle((cx, cy), 2.3, facecolor="#4ADE80", edgecolor="#14532D", lw=0.6, zorder=11))
 
         # Agulha dinâmica indicando o ângulo do pitch
-        self._linha_theta = self.ax.plot([cx, cx + R], [cy, cy], color="#4ADE80", lw=2.2, solid_capstyle="round", zorder=10)[0]
+        self._linha_theta = self.ax.plot([cx, cx + R], [cy, cy], color="#4ADE80", lw=2.5, solid_capstyle="round", zorder=10)[0]
         # Ponteiro triangular na extremidade da agulha
         self._marca_theta = Polygon(
             [(cx + R, cy), (cx + R - 3.5, cy - 1.6), (cx + R - 3.5, cy + 1.6)],
@@ -419,16 +419,16 @@ class PalcoDrone:
         # Caixa de leitura digital do ângulo
         self.ax.add_patch(
             FancyBboxPatch(
-                (cx - 24, y0 + 3.0), 48, 12,
+                (x0 + largura / 2 - 26, y0 + 2.5), 52, 13,
                 boxstyle="round,pad=0.2,rounding_size=2.0",
                 facecolor="#030712",
-                edgecolor="#1E293B",
-                lw=0.6,
+                edgecolor="#334155",
+                lw=0.8,
                 zorder=9,
             )
         )
         self._texto_theta = self.ax.text(
-            cx, y0 + 9.0, "θ = 0,00°", fontsize=8.8, color="#F8FAFC",
+            x0 + largura / 2, y0 + 9.0, "θ = 0,00°", fontsize=10.4, color="#4ADE80",
             fontweight="bold", family="DejaVu Sans Mono", ha="center", va="center", zorder=10
         )
 

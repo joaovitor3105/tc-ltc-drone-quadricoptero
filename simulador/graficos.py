@@ -356,30 +356,7 @@ class PainelGraficos:
             zorder=2,
         )
 
-        # Marcas discretas de 10% e 90% para leitura visual de t_r
-        for nivel_pct, nivel_deg in [
-            (10, 0.10 * self.theta_ref_deg),
-            (90, 0.90 * self.theta_ref_deg),
-        ]:
-            ax.plot(
-                [0.0, 0.85],
-                [nivel_deg, nivel_deg],
-                color=COR_MARCAS_TR,
-                linestyle=":",
-                linewidth=1.0,
-                alpha=0.75,
-                zorder=2,
-            )
-            ax.text(
-                0.90,
-                nivel_deg,
-                f"{nivel_pct}% ({fmt_br(nivel_deg, 0)}°)",
-                fontsize=8.4,
-                color=COR_MARCAS_TR,
-                va="center",
-                ha="left",
-                zorder=3,
-            )
+        # (Marcas cinzas de 10%/90% removidas para reduzir poluição visual; t_r já aparece em destaque no painel)
 
         # Rótulo fixo da perturbação (coordenadas relativas ao eixo para funcionar em qualquer ylim)
         ax.text(
@@ -653,9 +630,9 @@ class PainelGraficos:
 
             axz.set_xlim(0.0, t_zoom_ms)
             axz.set_ylim(zy_min, zy_max)
-            axz.set_xlabel("t [ms]", fontsize=7.6, color=COR_TEXTO_SECUNDARIO, labelpad=1)
-            axz.set_ylabel("Tc [N·m]", fontsize=7.6, color=COR_TEXTO_SECUNDARIO, labelpad=2)
-            axz.tick_params(axis="both", labelsize=7.4, pad=2)
+            axz.set_xlabel("t [ms]", fontsize=8.4, fontweight="bold", color=COR_TEXTO_PRIMARIO, labelpad=1)
+            axz.set_ylabel("Tc [N·m]", fontsize=8.4, fontweight="bold", color=COR_TEXTO_PRIMARIO, labelpad=2)
+            axz.tick_params(axis="both", labelsize=8.0, pad=2)
             axz.grid(True, linestyle=":", color=COR_GRADE, linewidth=0.7, alpha=0.8)
             for spine in axz.spines.values():
                 spine.set_edgecolor("#94A3B8")
@@ -705,9 +682,9 @@ class PainelGraficos:
         )
         ax.add_patch(
             FancyBboxPatch(
-                (0.015, 0.885),
+                (0.015, 0.895),
                 0.97,
-                0.105,
+                0.095,
                 boxstyle="round,pad=0.01,rounding_size=0.025",
                 facecolor="#0F172A",
                 edgecolor="#0F172A",
@@ -717,21 +694,11 @@ class PainelGraficos:
         )
         ax.text(
             0.50,
-            0.952,
+            0.942,
             "REQUISITOS DE DESEMPENHO",
-            fontsize=11.4,
+            fontsize=12.4,
             fontweight="bold",
             color="#FFFFFF",
-            ha="center",
-            va="center",
-            zorder=3,
-        )
-        ax.text(
-            0.50,
-            0.910,
-            "Avaliação Automática (PASS / FAIL)",
-            fontsize=9.1,
-            color="#CBD5E1",
             ha="center",
             va="center",
             zorder=3,
@@ -749,9 +716,9 @@ class PainelGraficos:
             ),
         ]
 
-        y_topo = 0.752
-        passo_y = 0.123
-        altura_linha = 0.104
+        y_topo = 0.742
+        passo_y = 0.148
+        altura_linha = 0.126
 
         self._textos_medido: list[Text] = []
         self._badges_caixa: list[FancyBboxPatch] = []
@@ -761,21 +728,21 @@ class PainelGraficos:
             y0 = y_topo - idx * passo_y
             ax.add_patch(
                 FancyBboxPatch(
-                    (0.048, y0),
-                    0.904,
+                    (0.045, y0),
+                    0.910,
                     altura_linha,
                     boxstyle="round,pad=0.008,rounding_size=0.018",
                     facecolor="#F8FAFC",
-                    edgecolor="#E2E8F0",
-                    linewidth=1.1,
+                    edgecolor="#CBD5E1",
+                    linewidth=1.2,
                     zorder=2,
                 )
             )
             ax.text(
-                0.072,
-                y0 + 0.081,
+                0.070,
+                y0 + 0.098,
                 titulo,
-                fontsize=9.9,
+                fontsize=10.6,
                 fontweight="bold",
                 color=COR_TEXTO_PRIMARIO,
                 ha="left",
@@ -783,22 +750,23 @@ class PainelGraficos:
                 zorder=3,
             )
             ax.text(
-                0.072,
-                y0 + 0.045,
+                0.070,
+                y0 + 0.056,
                 limite,
-                fontsize=8.5,
-                color=COR_TEXTO_SECUNDARIO,
+                fontsize=9.4,
+                fontweight="bold",
+                color="#1D4ED8",
                 ha="left",
                 va="center",
                 zorder=3,
             )
             txt_med = ax.text(
-                0.072,
-                y0 + 0.016,
+                0.070,
+                y0 + 0.020,
                 "Medido: —",
-                fontsize=9.0,
+                fontsize=9.8,
                 fontweight="bold",
-                color="#1E293B",
+                color="#0F172A",
                 ha="left",
                 va="center",
                 zorder=3,
@@ -808,61 +776,35 @@ class PainelGraficos:
             lbl_w, bg_w, fg_w, bd_w = ESTILO_STATUS[StatusRequisito.AGUARDANDO]
             caixa_b, txt_b = desenhar_badge(
                 ax,
-                x=0.700,
-                y=y0 + 0.013,
-                largura=0.230,
-                altura=0.044,
+                x=0.695,
+                y=y0 + 0.032,
+                largura=0.238,
+                altura=0.058,
                 texto=lbl_w,
                 bg=bg_w,
                 fg=fg_w,
                 bd=bd_w,
-                fontsize=8.8,
+                fontsize=9.8,
             )
             self._badges_caixa.append(caixa_b)
             self._badges_texto.append(txt_b)
 
-        # Banner de veredito geral (dinâmico)
+        # Banner de veredito geral (dinâmico, maior e mais visível na base do painel)
         self._banner_caixa, self._banner_texto = desenhar_badge(
             ax,
-            x=0.048,
-            y=0.180,
-            largura=0.904,
-            altura=0.052,
+            x=0.045,
+            y=0.042,
+            largura=0.910,
+            altura=0.072,
             texto="… AVALIANDO SIMULAÇÃO (0/5)",
             bg=COR_WAIT_BG,
             fg=COR_WAIT_FG,
             bd=COR_WAIT_BD,
-            fontsize=9.2,
+            fontsize=10.6,
         )
 
-        # Legenda estática dos 3 estados visuais
-        ax.text(
-            0.50,
-            0.145,
-            "Estados visuais durante a simulação:",
-            fontsize=8.4,
-            fontweight="bold",
-            color=COR_TEXTO_SECUNDARIO,
-            ha="center",
-            va="center",
-            zorder=3,
-        )
-        desenhar_badge(ax, 0.055, 0.090, 0.255, 0.036, "✔ PASS", COR_PASS_BG, COR_PASS_FG, COR_PASS_BD, 8.4)
-        desenhar_badge(ax, 0.352, 0.090, 0.255, 0.036, "✘ FAIL", COR_FAIL_BG, COR_FAIL_FG, COR_FAIL_BD, 8.4)
-        desenhar_badge(ax, 0.650, 0.090, 0.295, 0.036, "… AGUARD.", COR_WAIT_BG, COR_WAIT_FG, COR_WAIT_BD, 8.4)
-
-        # Rodapé técnico dinâmico (tempo atual, margem de fase e pico |Tc|)
-        self._texto_rodape = ax.text(
-            0.50,
-            0.044,
-            "",
-            fontsize=8.0,
-            color=COR_TEXTO_SECUNDARIO,
-            ha="center",
-            va="center",
-            linespacing=1.35,
-            zorder=3,
-        )
+        # Mantém atributo oculto para compatibilidade de API sem poluir o rodapé com texto cinza pequeno
+        self._texto_rodape = ax.text(0.50, 0.01, "", visible=False, zorder=3)
 
     # ------------------------------------------------------------------
     # API pública de atualização e integração com FuncAnimation
