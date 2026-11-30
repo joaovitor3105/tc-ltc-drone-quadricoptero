@@ -134,6 +134,7 @@ class SimuladorDrone:
         tempo_perturbacao_s: float = TEMPO_PERTURBACAO_S,
         torque_perturbacao_nm: float = TORQUE_PERTURBACAO_NM,
         limite_torque_nm: float = TORQUE_MAX_HOVER_NM,
+        derivada_na_medida: bool = False,
     ) -> None:
         self.ganhos = ganhos if ganhos is not None else GanhosPID()
         self.dt = float(dt)
@@ -143,6 +144,9 @@ class SimuladorDrone:
         self.torque_perturbacao_nm = float(torque_perturbacao_nm)
         self.torque_max_nm = float(abs(limite_torque_nm))
         self.torque_min_nm = -self.torque_max_nm
+        # False (padrão): impulso derivativo erro/dt em t = 0, como no relatório (PID realizável).
+        # True: derivada sobre a medida desde t = 0 (-Kd*omega), sem pico artificial dependente de dt.
+        self.derivada_na_medida = bool(derivada_na_medida)
 
         self.t: float = 0.0
         self.theta_rad: float = math.radians(THETA_INICIAL_DEG)
@@ -201,7 +205,7 @@ class SimuladorDrone:
         # Em t = 0 (degrau de referência), a derivada do erro em tempo discreto
         # (erro_atual - erro_anterior)/dt produz o impulso derivativo clássico;
         # nos demais instantes, d(erro)/dt = -omega_rad_s.
-        if self.t < 1e-9:
+        if self.t < 1e-9 and not self.derivada_na_medida:
             derivada_erro = erro_rad / self.dt
         else:
             derivada_erro = -omega_rad_s
@@ -282,9 +286,15 @@ def simular_trajetoria_completa(
     dt: float = 0.01,
     ganhos: GanhosPID | None = None,
     limite_torque_nm: float = TORQUE_MAX_HOVER_NM,
+    derivada_na_medida: bool = False,
 ) -> List[EstadoDrone]:
     """Executa a simulação completa de 0 até `tempo_total_s` e retorna a lista de estados."""
-    sim = SimuladorDrone(ganhos=ganhos, dt=dt, limite_torque_nm=limite_torque_nm)
+    sim = SimuladorDrone(
+        ganhos=ganhos,
+        dt=dt,
+        limite_torque_nm=limite_torque_nm,
+        derivada_na_medida=derivada_na_medida,
+    )
     n_passos = int(round(tempo_total_s / dt))
     for _ in range(n_passos):
         sim.step()
