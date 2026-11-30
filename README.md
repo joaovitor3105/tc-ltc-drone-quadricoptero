@@ -62,7 +62,8 @@ Cada integrante possui **3 issues** (1 para o Design Congelado, 1 para Teoria de
 ├── TEMAS_PROJETO.pdf          # Enunciado de Teoria de Controle
 ├── design/                    # Design Congelado (imagem estática + fontes)
 ├── teoria/                    # Scripts Python de análise (LGR, Bode, degrau, P/PI/PD/PID)
-├── simulador/                 # Código da interface gráfica animada (LTC)
+├── simulador/                 # Código da interface gráfica animada (LTC) — entrada: simulador/main.py
+├── apresentacao/              # Roteiro da apresentação de 10 min (Entrega 2)
 ├── relatorio/                 # Relatório técnico (LaTeX/Word/PDF e figuras)
 └── requirements.txt           # Dependências Python recomendadas
 ```
@@ -74,3 +75,17 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
+
+## Executar o Simulador (Entrega 2)
+
+```bash
+python3 simulador/main.py                      # ganhos finais do PID-3, em tempo real
+python3 simulador/main.py --modo saturacao     # demonstração da saturação (câmera lenta no início)
+python3 simulador/teste_secao_2_2.py           # bateria de testes da Seção 2.2 (8 testes)
+```
+
+Na janela: **espaço** pausa/continua, **R** reinicia. Para gravar sem abrir janela: `--salvar simulador/demo/main_nominal.mp4` (precisa de `ffmpeg`) ou `--quadros <pasta>`.
+
+A janela precisa de um backend gráfico do matplotlib. No Linux, se aparecer só o backend `agg`, instale o Tk: `sudo apt install python3-tk`.
+
+Roteiro da apresentação de 10 minutos: [`apresentacao/roteiro_apresentacao.md`](apresentacao/roteiro_apresentacao.md).
