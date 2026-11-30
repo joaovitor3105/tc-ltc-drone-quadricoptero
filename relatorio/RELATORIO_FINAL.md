@@ -586,6 +586,17 @@ O termo derivativo introduz o coeficiente $40K_D s$ que faltava ao P e ao PI: pe
 3. **Perturbação** (Item 23): o desvio final é $e_{\text{pert}} = T_{\text{pert}}/K_P$, logo $K_P \ge \frac{0{,}05}{0{,}5\cdot\pi/180} = 5{,}73\text{ N}\cdot\text{m/rad}$.
 4. **Zero da malha fechada:** como o zero $-K_P/K_D$ amplifica o pico, escolhe-se $\zeta$ acima do mínimo (sistema sobreamortecido) para manter $M_p \le 10\%$ mesmo no modelo ideal.
 
+**Cálculo direto pela equação de 2º grau (PD-1).** Seguindo a orientação de usar o controlador ideal e o cálculo mais simples possível, a malha fechada já é um 2º grau exato, então basta igualar coeficientes:
+$$s^2 + 40K_D\,s + 40K_P = s^2 + 2\zeta\omega_n\,s + \omega_n^2 \;\Rightarrow\; K_P = \frac{\omega_n^2}{40}, \qquad K_D = \frac{2\zeta\omega_n}{40}.$$
+Escolhendo $\zeta = 0{,}7$ e $\omega_n = 4\text{ rad/s}$:
+$$K_P = \frac{4^2}{40} = 0{,}40, \qquad K_D = \frac{2\cdot 0{,}7\cdot 4}{40} = 0{,}14.$$
+As estimativas de 2ª ordem saem em uma linha cada:
+- $M_p = e^{-\zeta\pi/\sqrt{1-\zeta^2}} = 4{,}6\% \le 10\%$;
+- $t_s \approx \dfrac{4}{\zeta\omega_n} = \dfrac{4}{2{,}8} = 1{,}43\text{ s} \le 2\text{ s}$;
+- $t_r \approx \dfrac{1 - 0{,}4167\zeta + 2{,}917\zeta^2}{\omega_n} = 0{,}53\text{ s} \le 0{,}8\text{ s}$.
+
+A simulação realizável confirma esses valores: $M_p = 4{,}60\%$, $t_r = 0{,}531\text{ s}$ e $t_s = 1{,}490\text{ s}$ (Item 20). As estimativas valem para o 2º grau puro, que é o que o modelo realizável reproduz. No modelo linear ideal, o zero em $-K_P/K_D = -2{,}86$ eleva o pico para $21\%$. No modelo realizável, o PD-1 atende ao degrau só com essas contas. O que ele não atende é a perturbação, porque com $K_P = 0{,}40$ o desvio final é $0{,}05/0{,}40\text{ rad} = 7{,}16^\circ$ (Itens 23–24). Por isso as configurações seguintes usam as mesmas fórmulas e só aumentam $\omega_n$ e $\zeta$.
+
 Foram avaliadas três configurações (a terceira é o projeto final):
 
 | Config. | $K_P$ [N·m/rad] | $K_D$ [N·m·s/rad] | $\omega_n$ [rad/s] | $\zeta$ | Zero | Critério de escolha |
@@ -660,7 +671,7 @@ $$\theta_{\text{pert}}(\infty) = \lim_{s\to0} s\cdot\frac{40}{s^2 + 40K_Ds + 40K
 ![Fig. 16 — Perturbação com PD](figuras/fig16_perturbacao_PD.png)
 
 | Config. | Desvio final teórico | Simulado | $\le 0{,}5^\circ$? | Volta a $\pm 0{,}2^\circ$? |
-| :--- | :---: | :---: | :---: |
+| :--- | :---: | :---: | :---: | :---: |
 | PD-1 | $7{,}162^\circ$ | $7{,}162^\circ$ | Não | Não |
 | PD-2 | $1{,}432^\circ$ | $1{,}432^\circ$ | Não | Não |
 | **PD-3** | $0{,}477^\circ$ | $0{,}477^\circ$ | Sim (por pouco) | **Não** |
@@ -919,8 +930,8 @@ Em regime, $\ddot\theta = \dot\theta = 0$, logo $I\ddot\theta = T_c + T_{\text{p
 **Limitação de cada um, no duplo integrador $G(s) = 40/s^2$:**
 
 - **P — não amortece.** A equação característica $s^2 + 40K_P = 0$ não tem termo em $s$. Os polos ficam em $\pm j\sqrt{40K_P}$ para qualquer $K_P$, com $\zeta = 0$ e $\text{MF} = 0^\circ$. Aumentar o ganho só acelera a oscilação.
-- **PI — piora o P.** O integrador acrescenta $-90^\circ$ de fase a uma malha que já está em $-180^\circ$. O critério de Routh mostra 2 polos no SPD para quaisquer $K_P, K_I > 0$.
-- **PD — estável e rápido, mas não rejeita perturbação.** A ação derivativa traz o termo $40K_D s$ e dá $\text{MF}$ de $65^\circ$ a $84^\circ$. Os requisitos do degrau são atendidos com folga e o erro ao degrau é nulo (a planta é tipo 2). Porém o erro diante de um torque constante é $T_{\text{pert}}/K_P \neq 0$. Para entrar na faixa de $\pm 0{,}2^\circ$ seria preciso $K_P \ge 14{,}3$. Com isso o torque após o degrau sobe para $\approx 2{,}6\text{ N}\cdot\text{m}$ (88% do limite) e a folga cai para centésimos de grau (Seção 3, Item 24).
+- **PI — piora o P.** A equação característica é $s^3 + 0\cdot s^2 + 40K_P s + 40K_I = 0$. Falta o termo em $s^2$, então a condição necessária de Routh–Hurwitz (todos os coeficientes positivos) já falha na primeira linha, para quaisquer $K_P, K_I > 0$. Como a soma das raízes é $0$ e o produto é $-40K_I < 0$, há um polo real negativo e um par complexo no SPD. Na frequência, o integrador acrescenta $-90^\circ$ a uma malha que já está em $-180^\circ$.
+- **PD — estável e rápido, mas não rejeita perturbação.** A malha fechada é o 2º grau exato $s^2 + 40K_D s + 40K_P = s^2 + 2\zeta\omega_n s + \omega_n^2$, então os ganhos saem em duas linhas: com $\zeta = 0{,}7$ e $\omega_n = 4\text{ rad/s}$, $K_P = \omega_n^2/40 = 0{,}40$ e $K_D = 2\zeta\omega_n/40 = 0{,}14$ (PD-1). No modelo realizável, esse projeto simples já atende ao degrau ($M_p = 4{,}6\%$, $t_s = 1{,}49\text{ s}$), mas deixa $7{,}16^\circ$ de desvio diante do vento. A ação derivativa traz o termo $40K_D s$ e dá $\text{MF}$ de $65^\circ$ a $84^\circ$. Os requisitos do degrau são atendidos com folga e o erro ao degrau é nulo (a planta é tipo 2). Porém o erro diante de um torque constante é $T_{\text{pert}}/K_P \neq 0$. Para entrar na faixa de $\pm 0{,}2^\circ$ seria preciso $K_P \ge 14{,}3$. Com isso o torque após o degrau sobe para $\approx 2{,}6\text{ N}\cdot\text{m}$ (88% do limite) e a folga cai para centésimos de grau (Seção 3, Item 24).
 - **PID — atende tudo, com custos.** O integrador zera o erro de perturbação e o termo derivativo garante a estabilidade. Os custos são três. Os ganhos são altos ($K_P \approx 7{,}8$), porque os zeros do PID aumentam o sobressinal e exigem um 2º grau sobreamortecido. A malha é condicionalmente estável (há margem de redução de ganho). E o chute derivativo no degrau, de $1572\text{ N}\cdot\text{m}$ solicitados durante $0{,}1\text{ ms}$, só é tolerável porque a saturação o corta.
 
 **Melhor compromisso:** o **PID-3**.
