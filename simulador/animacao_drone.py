@@ -19,7 +19,7 @@ import numpy as np
 from matplotlib.artist import Artist
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
-from matplotlib.patches import Ellipse, FancyArrowPatch, FancyBboxPatch, Polygon, Rectangle
+from matplotlib.patches import Circle, Ellipse, FancyArrowPatch, FancyBboxPatch, Polygon, Rectangle
 from matplotlib.text import Text
 
 from simulador.parametros import (
@@ -336,57 +336,101 @@ class PalcoDrone:
 
     def _desenhar_pista(self) -> None:
         cx, cy = CENTRO_PISTA
-        for largura, altura, cor, alpha in (
-            (92, 34, "#99F6E4", 0.55),
-            (74, 27, "#5EEAD4", 0.32),
-            (56, 20, "#D1D5DB", 1.0),
-            (34, 12, "#F8FAFC", 1.0),
-        ):
-            self.ax.add_patch(Ellipse((cx, cy), largura, altura, facecolor=cor, edgecolor="none", alpha=alpha, zorder=1))
-        self.ax.add_patch(Ellipse((cx, cy), 56, 20, facecolor="none", edgecolor="#FFFFFF", lw=1.3, zorder=2))
-        self.ax.plot([cx - 22, cx - 12], [cy, cy], color="#FFFFFF", lw=2.2, solid_capstyle="round", zorder=2)
-        self.ax.plot([cx + 12, cx + 22], [cy, cy], color="#FFFFFF", lw=2.2, solid_capstyle="round", zorder=2)
-        self.ax.plot([cx, cx], [cy - 7.2, cy - 4.2], color="#FFFFFF", lw=2.2, solid_capstyle="round", zorder=2)
-        self.ax.plot([cx, cx], [cy + 4.2, cy + 7.2], color="#FFFFFF", lw=2.2, solid_capstyle="round", zorder=2)
-        self.ax.add_patch(Ellipse((178, 28), 26, 8, facecolor="#0F172A", edgecolor="none", alpha=0.16, zorder=2))
+        # Pista de pouso limpa e suave (sem poluição de múltiplos anéis)
+        self.ax.add_patch(Ellipse((cx, cy), 80, 28, facecolor="#E2E8F0", edgecolor="#CBD5E1", lw=1.0, alpha=0.8, zorder=1))
+        self.ax.add_patch(Ellipse((cx, cy), 48, 17, facecolor="#F1F5F9", edgecolor="#94A3B8", lw=0.8, linestyle=(0, (2, 2)), zorder=2))
+        self.ax.plot([cx - 16, cx - 8], [cy, cy], color="#94A3B8", lw=1.8, solid_capstyle="round", zorder=2)
+        self.ax.plot([cx + 8, cx + 16], [cy, cy], color="#94A3B8", lw=1.8, solid_capstyle="round", zorder=2)
+        self.ax.plot([cx, cx], [cy - 5.5, cy - 2.5], color="#94A3B8", lw=1.8, solid_capstyle="round", zorder=2)
+        self.ax.plot([cx, cx], [cy + 2.5, cy + 5.5], color="#94A3B8", lw=1.8, solid_capstyle="round", zorder=2)
+        self.ax.add_patch(Ellipse((178, 28), 26, 8, facecolor="#0F172A", edgecolor="none", alpha=0.12, zorder=2))
 
     def _desenhar_instrumento(self) -> None:
         x0, y0, largura, altura = 248, 14, 68, 80
+        # Moldura moderna arredondada
         self.ax.add_patch(
             FancyBboxPatch(
                 (x0, y0),
                 largura,
                 altura,
-                boxstyle="round,pad=0.3,rounding_size=3.2",
-                facecolor="#111827",
-                edgecolor="#1F2937",
-                lw=0.8,
+                boxstyle="round,pad=0.3,rounding_size=3.6",
+                facecolor="#0B132B",
+                edgecolor="#1E293B",
+                lw=1.0,
                 zorder=8,
             )
         )
-        self.ax.text(x0 + largura / 2, y0 + altura - 7.2, "PITCH", fontsize=9, color="#5EEAD4", fontweight="bold", ha="center", va="center", zorder=9)
-        self._x0_pitch = x0
-        self._y_base_pitch = y0 + 28
-        self._ganho_pitch = 1.55
-        self._y_min_pitch = y0 + 12
-        self._y_max_pitch = y0 + altura - 14
-        x_a, x_b = x0 + 8, x0 + largura - 8
-        y_zero = self._y_base_pitch
-        y_ref = self._y_base_pitch + THETA_REF_DEG * self._ganho_pitch
-        self.ax.plot([x_a, x_b], [y_zero, y_zero], color="#E5E7EB", linestyle=(0, (1.2, 1.5)), lw=1.3, zorder=9)
-        self.ax.plot([x_a, x_b], [y_ref, y_ref], color="#38BDF8", linestyle=(0, (1.2, 1.5)), lw=1.4, zorder=9)
-        self.ax.text(x_a, y_zero - 4.2, "0°", fontsize=8, color="#E5E7EB", ha="left", va="top", zorder=10)
-        self.ax.text(x_a, y_ref + 3.4, "ref 10°", fontsize=8, color="#7DD3FC", fontweight="bold", ha="left", va="bottom", zorder=10)
-        self._linha_theta = self.ax.plot([x0 + 18, x0 + largura - 16], [y_zero, y_zero], color="#4ADE80", lw=2.0, zorder=10)[0]
+        self.ax.text(
+            x0 + largura / 2, y0 + altura - 6.5,
+            "INCLINAÇÃO (PITCH)", fontsize=7.2, color="#38BDF8", fontweight="bold",
+            ha="center", va="center", zorder=9
+        )
+
+        # Geometria do dial transferidor angular
+        cx = x0 + largura / 2
+        cy = y0 + 38.0
+        R = 23.5
+        self._cx_pitch = cx
+        self._cy_pitch = cy
+        self._r_pitch = R
+
+        # Fundo do mostrador circular
+        self.ax.add_patch(Circle((cx, cy), R + 1.5, facecolor="#111C38", edgecolor="#334155", lw=0.7, zorder=8))
+
+        # Arco guia de -10° a +25°
+        angulos_rad = np.linspace(math.radians(-10), math.radians(25), 36)
+        self.ax.plot(cx + R * np.cos(angulos_rad), cy + R * np.sin(angulos_rad), color="#334155", lw=1.0, zorder=9)
+
+        # Linha e marcação de 0° (horizontal)
+        self.ax.plot([cx, cx + R], [cy, cy], color="#94A3B8", linestyle=(0, (1.5, 1.5)), lw=1.1, zorder=9)
+        self.ax.text(cx + R + 1.2, cy, "0°", fontsize=7.2, color="#94A3B8", ha="left", va="center", zorder=9)
+
+        # Linha e marcação de referência 10°
+        rad_ref = math.radians(THETA_REF_DEG)
+        xref = cx + R * math.cos(rad_ref)
+        yref = cy + R * math.sin(rad_ref)
+        self.ax.plot([cx, xref], [cy, yref], color="#0EA5E9", linestyle=(0, (1.5, 1.5)), lw=1.2, zorder=9)
+        self.ax.text(xref + 1.2, yref + 0.8, "10°", fontsize=7.2, color="#38BDF8", fontweight="bold", ha="left", va="bottom", zorder=9)
+
+        # Ticks secundários (-5°, +5°, +15°, +20°)
+        for deg in (-5, 5, 15, 20):
+            r_rad = math.radians(deg)
+            x_in = cx + (R - 2.5) * math.cos(r_rad)
+            y_in = cy + (R - 2.5) * math.sin(r_rad)
+            x_out = cx + R * math.cos(r_rad)
+            y_out = cy + R * math.sin(r_rad)
+            self.ax.plot([x_in, x_out], [y_in, y_out], color="#475569", lw=0.7, zorder=9)
+
+        # Pivô central
+        self.ax.add_patch(Circle((cx, cy), 2.2, facecolor="#4ADE80", edgecolor="#14532D", lw=0.6, zorder=11))
+
+        # Agulha dinâmica indicando o ângulo do pitch
+        self._linha_theta = self.ax.plot([cx, cx + R], [cy, cy], color="#4ADE80", lw=2.2, solid_capstyle="round", zorder=10)[0]
+        # Ponteiro triangular na extremidade da agulha
         self._marca_theta = Polygon(
-            [(x0 + largura - 14, y_zero), (x0 + largura - 18.5, y_zero - 1.8), (x0 + largura - 18.5, y_zero + 1.8)],
+            [(cx + R, cy), (cx + R - 3.5, cy - 1.6), (cx + R - 3.5, cy + 1.6)],
             closed=True,
             facecolor="#4ADE80",
             edgecolor="none",
             zorder=10,
         )
         self.ax.add_patch(self._marca_theta)
-        self._texto_theta = self.ax.text(x0 + largura / 2, y0 + 7.2, "θ = 0,00°", fontsize=10, color="#FFFFFF", fontweight="bold", ha="center", va="center", zorder=10)
+
+        # Caixa de leitura digital do ângulo
+        self.ax.add_patch(
+            FancyBboxPatch(
+                (cx - 24, y0 + 3.0), 48, 12,
+                boxstyle="round,pad=0.2,rounding_size=2.0",
+                facecolor="#030712",
+                edgecolor="#1E293B",
+                lw=0.6,
+                zorder=9,
+            )
+        )
+        self._texto_theta = self.ax.text(
+            cx, y0 + 9.0, "θ = 0,00°", fontsize=8.8, color="#F8FAFC",
+            fontweight="bold", family="DejaVu Sans Mono", ha="center", va="center", zorder=10
+        )
 
     def artistas_dinamicos(self) -> list[Artist]:
         """Artistas que mudam de quadro. Sirva esta lista ao `FuncAnimation` com blit."""
@@ -491,12 +535,22 @@ class PalcoDrone:
         return ponta
 
     def _atualizar_pitch(self, leitura: LeituraPalco) -> None:
-        y = self._y_base_pitch + leitura.theta_deg * self._ganho_pitch
-        y = min(self._y_max_pitch, max(self._y_min_pitch, y))
-        x0 = self._x0_pitch
-        self._linha_theta.set_data([x0 + 18, x0 + 68 - 16], [y, y])
-        self._marca_theta.set_xy([(x0 + 68 - 14, y), (x0 + 68 - 18.5, y - 1.8), (x0 + 68 - 18.5, y + 1.8)])
-        self._texto_theta.set_text(f"θ = {fmt_br(leitura.theta_deg)}°")
+        th_deg = leitura.theta_deg
+        th_rad = math.radians(th_deg)
+        cx, cy, R = self._cx_pitch, self._cy_pitch, self._r_pitch
+
+        px = cx + (R - 0.8) * math.cos(th_rad)
+        py = cy + (R - 0.8) * math.sin(th_rad)
+        self._linha_theta.set_data([cx, px], [cy, py])
+
+        urx, ury = math.cos(th_rad), math.sin(th_rad)
+        upx, upy = -ury, urx
+        p_ponta = (cx + R * urx, cy + R * ury)
+        p_esq = (cx + (R - 3.5) * urx + 1.6 * upx, cy + (R - 3.5) * ury + 1.6 * upy)
+        p_dir = (cx + (R - 3.5) * urx - 1.6 * upx, cy + (R - 3.5) * ury - 1.6 * upy)
+        self._marca_theta.set_xy([p_ponta, p_esq, p_dir])
+
+        self._texto_theta.set_text(f"θ = {fmt_br(th_deg)}°")
 
     def _atualizar_vento(self, leitura: LeituraPalco) -> None:
         ativo = leitura.vento_ativo

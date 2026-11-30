@@ -235,13 +235,13 @@ class SimuladorPrincipal:
             ha="right", va="center",
         )
         rotulos = [
-            ("θ", "pitch"),
-            ("θ_ref", "referência"),
-            ("e", "θ_ref − θ"),
-            ("ω", "vel. angular"),
-            ("Tc", f"±{fmt_br(TORQUE_MAX_HOVER_NM)}"),
-            ("Fd", f"0–{fmt_br(EMPUXO_MOTOR_MAX_N, 0)} N"),
-            ("Ft", f"0–{fmt_br(EMPUXO_MOTOR_MAX_N, 0)} N"),
+            ("θ", ""),
+            ("θ_ref", ""),
+            ("e", ""),
+            ("ω", ""),
+            ("Tc", ""),
+            ("Fd", ""),
+            ("Ft", ""),
             ("vento", ""),
         ]
         self._chaves = [r[0] for r in rotulos]
@@ -250,13 +250,13 @@ class SimuladorPrincipal:
         y0, passo = 0.80, 0.093
         for i, (rotulo, nota) in enumerate(rotulos):
             y = y0 - i * passo
-            ax.text(0.07, y, rotulo, color=COR_PAINEL_ROTULO, fontsize=9.6, family="DejaVu Sans Mono", va="center")
+            ax.text(0.08, y, rotulo, color=COR_PAINEL_ROTULO, fontsize=10.0, family="DejaVu Sans Mono", va="center")
             self._txt_valor[rotulo] = ax.text(
-                0.30, y, "", color=COR_PAINEL_VALOR, fontsize=9.8, fontweight="bold",
+                0.32, y, "", color=COR_PAINEL_VALOR, fontsize=10.2, fontweight="bold",
                 family="DejaVu Sans Mono", va="center",
             )
             self._txt_nota[rotulo] = ax.text(
-                0.93, y, nota, color=COR_PAINEL_NOTA, fontsize=8.4, ha="right", va="center",
+                0.92, y, nota, color=COR_PAINEL_NOTA, fontsize=8.6, fontweight="bold", ha="right", va="center",
             )
         self._txt_velocidade = ax.text(
             0.5, 0.025, "", color=COR_VENTO_ON, fontsize=8.2, fontweight="bold", ha="center", va="bottom",
@@ -281,31 +281,26 @@ class SimuladorPrincipal:
                 facecolor=COR_CABECALHO, edgecolor=COR_CABECALHO, zorder=1,
             )
         )
-        ax.text(0.5, 0.915, "EQUAÇÃO DO CONTROLADOR", color="#FFFFFF", fontsize=13, fontweight="bold",
+        ax.text(0.5, 0.915, "EQUAÇÃO DO CONTROLADOR PID", color="#FFFFFF", fontsize=12.5, fontweight="bold",
                 ha="center", va="center", zorder=2)
-        ax.text(0.5, 0.845, "Estática  ·  formato da Seção 1.1", color="#CBD5E1", fontsize=9,
+        ax.text(0.5, 0.845, r"Formato Seção 1.1:  $C(s) = K_P + \dfrac{K_I}{s} + K_D\,s$", color="#CBD5E1", fontsize=9.2,
                 ha="center", va="center", zorder=2)
 
         g = self.modo.ganhos
-        ax.text(0.5, 0.685, r"$C(s) = K_P + \dfrac{K_I}{s} + K_D\,s$", color=COR_TEXTO_2, fontsize=15,
-                ha="center", va="center")
         kp, ki, kd = (fmt_ganho(v).replace(",", "{,}") for v in (g.kp, g.ki, g.kd))
         self.texto_equacao = rf"$C(s) = {kp} + \dfrac{{{ki}}}{{s}} + {kd}\,s$"
-        ax.text(0.5, 0.475, self.texto_equacao, color=COR_TEXTO, fontsize=23, ha="center", va="center")
-        ax.plot([0.12, 0.88], [0.335, 0.335], color="#E2E8F0", lw=1.2)
+        ax.text(0.5, 0.54, self.texto_equacao, color=COR_TEXTO, fontsize=24, ha="center", va="center")
+        ax.plot([0.10, 0.90], [0.35, 0.35], color="#E2E8F0", lw=1.2)
         ax.text(
-            0.5, 0.25,
-            rf"$K_P = {kp}$   $K_I = {ki}$   $K_D = {kd}$   ·   planta $G(s) = 40/s^2$",
-            color=COR_TEXTO, fontsize=10.5, ha="center", va="center",
+            0.5, 0.24,
+            f"Planta $G(s) = 40/s^2$   ·   Margem de Fase = {fmt_br(self.margem_fase_deg, 1)}°",
+            color=COR_LINK, fontsize=10.5, fontweight="bold", ha="center", va="center",
         )
         ax.text(
-            0.5, 0.135,
-            f"{self.modo.descricao_ganhos}  ·  MF = {fmt_br(self.margem_fase_deg, 1)}°",
-            color=COR_LINK, fontsize=9.6, fontweight="bold", ha="center", va="center",
+            0.5, 0.11,
+            f"{self.modo.descricao_ganhos}   ·   Anti-windup por clamping",
+            color=COR_TEXTO_2, fontsize=9.2, ha="center", va="center",
         )
-        derivada = "derivada sobre a medida" if self.modo.derivada_na_medida else "derivada sobre a medida (chute só em t = 0)"
-        ax.text(0.5, 0.06, f"Anti-windup por clamping  ·  {derivada}", color=COR_TEXTO_2,
-                fontsize=8.6, ha="center", va="center")
 
     # ------------------------------------------------------------------
     # Atualização por quadro
@@ -327,8 +322,8 @@ class SimuladorPrincipal:
 
         cor_tc = COR_ALERTA if e.saturado else COR_PAINEL_VALOR
         self._txt_valor["Tc"].set_color(cor_tc)
-        self._txt_nota["Tc"].set_text("SAT!" if e.saturado else f"±{fmt_br(e.torque_max_nm)}")
-        self._txt_nota["Tc"].set_color(COR_ALERTA if e.saturado else COR_PAINEL_NOTA)
+        self._txt_nota["Tc"].set_text("SAT!" if e.saturado else "")
+        self._txt_nota["Tc"].set_color(COR_ALERTA)
         for chave, empuxo in (("Fd", e.empuxo_motor_diant_n), ("Ft", e.empuxo_motor_tras_n)):
             no_limite = empuxo <= 1e-6 or empuxo >= EMPUXO_MOTOR_MAX_N - 1e-6
             self._txt_valor[chave].set_color(COR_ALERTA if no_limite else COR_PAINEL_VALOR)
