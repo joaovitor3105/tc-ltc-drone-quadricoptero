@@ -131,6 +131,7 @@ class SimuladorPrincipal:
         fps: int = 25,
         dpi: int = 100,
         tempo_real: bool = False,
+        velocidade: float = 1.0,
     ) -> None:
         import matplotlib.pyplot as plt
 
@@ -139,6 +140,8 @@ class SimuladorPrincipal:
 
         self.modo = modo
         self.fps = int(fps)
+        self.velocidade = max(0.05, float(velocidade))
+        self._niveis_velocidade = (0.1, 0.25, 0.5, 1.0, 2.0)
         # tempo_real=True (janela ao vivo): cada quadro avança o tempo de relógio decorrido,
         # então os 10 s simulados duram 10 s mesmo se o computador não segurar o fps pedido.
         # tempo_real=False (exportação/testes): cada quadro avança exatamente 1/fps.
@@ -210,7 +213,7 @@ class SimuladorPrincipal:
         )
         self.fig.text(
             0.344, 0.012,
-            "Espaço: Pausar / Continuar   ·   R: Reiniciar",
+            "Espaço: Pausar / Continuar   ·   R: Reiniciar   ·   − / +: Velocidade",
             color=COR_TEXTO, fontsize=10.2, fontweight="bold", ha="center", va="bottom",
         )
 
@@ -320,9 +323,11 @@ class SimuladorPrincipal:
             self._txt_valor[chave].set_color(COR_ALERTA if no_limite else COR_PAINEL_VALOR)
         self._txt_nota["vento"].set_text("ON" if e.vento_ativo else "OFF")
         self._txt_nota["vento"].set_color(COR_VENTO_ON if e.vento_ativo else "#E2E8F0")
-        self._txt_velocidade.set_text(
-            f"câmera lenta ×{fmt_br(self.modo.fator_camera_lenta)}" if self._camera_lenta_ativa else ""
-        )
+        fator_total = self.velocidade * (self.modo.fator_camera_lenta if self._camera_lenta_ativa else 1.0)
+        if abs(fator_total - 1.0) > 1e-3:
+            self._txt_velocidade.set_text(f"velocidade ×{fmt_br(fator_total)}")
+        else:
+            self._txt_velocidade.set_text("")
         # Só as notas de Tc e vento mudam; as demais ficam no fundo estático do blit.
         return [
             self._txt_tempo,
@@ -334,7 +339,7 @@ class SimuladorPrincipal:
 
     def _passos_do_quadro(self) -> int:
         """Quantos `step()` do backend cabem em um quadro de 1/fps segundos de tela."""
-        avanco_s = self._avanco_de_tela_s()
+        avanco_s = self._avanco_de_tela_s() * self.velocidade
         self._camera_lenta_ativa = self.sim.t < self.modo.camera_lenta_ate_s - 1e-12
         if self._camera_lenta_ativa:
             avanco_s *= self.modo.fator_camera_lenta
@@ -395,6 +400,14 @@ class SimuladorPrincipal:
             self.pausado = False
             self.reiniciar()
             self.fig.canvas.draw_idle()
+        elif evento.key in ("-", "_", "down", "left"):
+            menores = [v for v in self._niveis_velocidade if v < self.velocidade - 1e-6]
+            if menores:
+                self.velocidade = menores[-1]
+        elif evento.key in ("+", "=", "up", "right"):
+            maiores = [v for v in self._niveis_velocidade if v > self.velocidade + 1e-6]
+            if maiores:
+                self.velocidade = maiores[0]
 
     def avancar_ate(self, t_alvo: float) -> None:
         """Roda o backend até `t_alvo` (usado para exportar quadros fixos)."""
@@ -409,6 +422,8 @@ def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Simulador final de LTC — Drone Quadricóptero (#12).")
     parser.add_argument("--modo", choices=tuple(MODOS), default="nominal",
                         help="'nominal' (ganhos finais PID-3) ou 'saturacao' (demonstração do atuador).")
+    parser.add_argument("--velocidade", type=float, default=0.5,
+                        help="Velocidade da animação (padrão 0.5 = 2× mais lento; 1.0 = tempo real).")
     parser.add_argument("--fps", type=int, default=25, help="Quadros por segundo (padrão 25).")
     parser.add_argument("--dpi", type=int, default=100, help="DPI da janela (padrão 100 → 1600×900).")
     parser.add_argument("--salvar", type=Path, default=None, help="Exporta a animação em .gif ou .mp4.")
@@ -429,7 +444,8 @@ def main(argv: list[str] | None = None) -> None:
     from matplotlib.animation import FFMpegWriter, FuncAnimation, PillowWriter
 
     modo = MODOS[args.modo]
-    app = SimuladorPrincipal(modo, fps=args.fps, dpi=args.dpi, tempo_real=not headless)
+    velocidade = 1.0 if headless else args.velocidade
+    app = SimuladorPrincipal(modo, fps=args.fps, dpi=args.dpi, tempo_real=not headless, velocidade=velocidade)
     g = modo.ganhos
     print(
         f"Simulador LTC — modo {modo.nome}: Kp={g.kp}, Ki={g.ki}, Kd={g.kd}, dt={modo.dt} s, "
