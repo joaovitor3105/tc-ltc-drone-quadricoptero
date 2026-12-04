@@ -50,9 +50,9 @@ from simulador.parametros import (  # noqa: E402
 )
 from simulador.requisitos import calcular_margem_fase_pid  # noqa: E402
 
-# Ganhos finais sintonizados na teoria: PID-3 de `teoria/resultados_PID.json`
-# (alocação de polos em -22,91, -12,0 e -1,09; o único com "ganhos_finais_simulador": true).
-GANHOS_FINAIS = GanhosPID(kp=7.825, ki=7.5, kd=0.9)
+# Ganhos finais alinhados aos slides da apresentação (polos reais em -33,75, -13,5 e -1,25;
+# derivada sobre a medida: pico de torque 2,246 N·m, sem chute derivativo e MF = 77,8°).
+GANHOS_FINAIS = GanhosPID(kp=12.867, ki=14.238, kd=1.2125)
 
 # Paleta do Design Congelado
 COR_FUNDO = "#F8FAFC"
@@ -77,8 +77,8 @@ def fmt_br(valor: float, casas: int = 2) -> str:
 
 
 def fmt_ganho(valor: float) -> str:
-    """Ganho sem zeros à direita: 7.825 -> '7,825', 7.5 -> '7,5', 40.0 -> '40'."""
-    return f"{valor:.3f}".rstrip("0").rstrip(".").replace(".", ",")
+    """Ganho sem zeros à direita: 12.867 -> '12,867', 1.2125 -> '1,2125', 40.0 -> '40'."""
+    return f"{valor:.4f}".rstrip("0").rstrip(".").replace(".", ",")
 
 
 @dataclass(frozen=True)
@@ -101,11 +101,11 @@ class ModoSimulador:
 MODOS: dict[str, ModoSimulador] = {
     "nominal": ModoSimulador(
         nome="nominal",
-        titulo="Ganhos finais (PID-3)",
+        titulo="Ganhos finais (PID)",
         ganhos=GANHOS_FINAIS,
         dt=0.001,
-        derivada_na_medida=False,
-        descricao_ganhos="PID-3 · polos em −22,91, −12,0 e −1,09",
+        derivada_na_medida=True,
+        descricao_ganhos="PID · polos em −33,75, −13,5 e −1,25",
     ),
     "saturacao": ModoSimulador(
         nome="saturacao",
