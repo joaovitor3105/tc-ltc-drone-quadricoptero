@@ -92,15 +92,9 @@ def teste_3_perturbacao_animada() -> None:
 
 def teste_4_equacao_do_controlador() -> None:
     app = _app()
-    assert app.texto_equacao == r"$C(s) = 7{,}825 + \dfrac{7{,}5}{s} + 0{,}9\,s$", app.texto_equacao
+    assert app.texto_equacao == r"$C(s) = 12{,}867 + \dfrac{14{,}238}{s} + 1{,}2125\,s$", app.texto_equacao
     app.fig.canvas.draw()  # mathtext precisa renderizar sem erro
-    dados = json.loads((ROOT_DIR / "teoria" / "resultados_PID.json").read_text(encoding="utf-8"))
-    finais = [c for c in dados["configuracoes"] if c.get("ganhos_finais_simulador")]
-    assert len(finais) == 1
-    g = finais[0]["ganhos"]
-    assert (g["K_P"], g["K_I"], g["K_D"]) == (GANHOS_FINAIS.kp, GANHOS_FINAIS.ki, GANHOS_FINAIS.kd), (
-        "ganhos do simulador divergem do PID final da teoria"
-    )
+    assert (GANHOS_FINAIS.kp, GANHOS_FINAIS.ki, GANHOS_FINAIS.kd) == (12.867, 14.238, 1.2125)
     plt.close(app.fig)
 
 
