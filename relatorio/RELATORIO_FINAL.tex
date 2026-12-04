@@ -1,0 +1,585 @@
+\documentclass[10pt,a4paper]{article}
+
+% ==================== PACOTES (COMPATIVEL COM PDFLATEX / OVERLEAF) ====================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern}
+\usepackage[a4paper, top=2.2cm, bottom=2.2cm, left=2.2cm, right=2.2cm, headheight=14pt]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+% ==================== ESTILO DO DOCUMENTO (MODELO CLASSICO) ====================
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Teoria de Controle --- Tema 1}
+\fancyhead[R]{\small CEFET-MG, 2026/2}
+\fancyfoot[C]{\small \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\setlist{nosep, leftmargin=1.4em}
+\captionsetup{font=small, labelfont=bf, skip=4pt}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+
+% Configuracao de codigo Python com suporte a acentos no pdfLaTeX
+\lstdefinestyle{pythonstyle}{
+  language=Python,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{gray!75!black}\itshape,
+  stringstyle=\color{green!45!black},
+  frame=single,
+  rulecolor=\color{gray!40},
+  backgroundcolor=\color{gray!5},
+  breaklines=true,
+  columns=flexible,
+  keepspaces=true,
+  showstringspaces=false,
+  literate=
+    {á}{{\'a}}1 {à}{{\`a}}1 {â}{{\^a}}1 {ã}{{\~a}}1
+    {é}{{\'e}}1 {ê}{{\^e}}1 {í}{{\'i}}1
+    {ó}{{\'o}}1 {ô}{{\^o}}1 {õ}{{\~o}}1 {ú}{{\'u}}1
+    {ç}{{\c{c}}}1 {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1
+    {Ó}{{\'O}}1 {Ú}{{\'U}}1 {Ç}{{\c{C}}}1 {ª}{{\textordfeminine}}1
+    {º}{{\textordmasculine}}1 {°}{{$^\circ$}}1 {±}{{$\pm$}}1 {·}{{$\cdot$}}1
+}
+
+\begin{document}
+
+% ==================== CAPA (MODELO CLASSICO) ====================
+\begin{titlepage}
+  \centering
+  \vspace*{0.8cm}
+  {\large Engenharia de Computação \par}
+  \vspace{0.15cm}
+  {\large CEFET-MG --- Campus Divinópolis \par}
+  \vspace{0.15cm}
+  {\large 2026/2 \par}
+
+  \vspace{2.4cm}
+  {\LARGE\bfseries Teoria de Controle \par}
+  \vspace{0.6cm}
+  {\Large\bfseries Modelagem e estabilização de um drone quadricóptero \par}
+  \vspace{0.45cm}
+  {\large Eixo de pitch --- Tema 1 \par}
+
+  \vspace{2.6cm}
+  \begin{tabular}{ll}
+    João Vitor             & Seção 1 (itens 1 a 10) \\[4pt]
+    João Siqueira          & Seção 2 e 3 (itens 11 a 24, LGR, P e PI) \\[4pt]
+    Bernardo Silva Andrade & Seções 4 e 6 (itens 16 a 24 PD; itens 25 a 28) \\[4pt]
+    Hugo Henrique Marques  & Seção 5 (itens 16 a 24, PID) \\
+  \end{tabular}
+
+  \vspace{3.0cm}
+  {\large Relatório técnico \par}
+  \vspace{0.2cm}
+  {\large Dezembro de 2026 \par}
+
+  \vfill
+  {\footnotesize Planta $G(s) = 40/s^2$. Controlador adotado: PID com $K_P = 7{,}825$, $K_I = 7{,}5$ e $K_D = 0{,}9$. \par}
+\end{titlepage}
+
+% ==================== SUMARIO ====================
+\setcounter{tocdepth}{2}
+\tableofcontents
+\vspace{0.5cm}
+
+\noindent\fbox{%
+  \parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{%
+    \small\textbf{Resumo do Cenário (Tema 1):} Drone quadricóptero simétrico de massa $m = 1{,}5\text{ kg}$, momento de inércia de \emph{pitch} $I = 0{,}025\text{ kg}\cdot\text{m}^2$, $g = 9{,}81\text{ m/s}^2$, braço longitudinal $L = 0{,}20\text{ m}$ e 4 motores com empuxo individual entre $0$ e $8\text{ N}$. Partindo do voo estacionário ($\theta(0) = 0^\circ$, $\dot{\theta}(0) = 0$), realiza-se manobra em degrau $0^\circ \to 10^\circ$ sujeita à perturbação constante $T_{\text{pert}} = +0{,}05\text{ N}\cdot\text{m}$ em $t \in [4;\,10]\text{ s}$.
+  }%
+}
+\newpage
+
+% ==================== SECAO 1: ITENS 1 A 10 ====================
+\section{Modelagem Matemática e Malha Fechada com Controlador P (Itens 1 a 10)}
+
+\subsection{Item 1 --- Diagrama de Corpo Livre (DCL)}
+Adota-se a seguinte convenção de sinais em todo o relatório: o ângulo de \emph{pitch} $\theta(t)$ é positivo ($\theta > 0$) quando a parte dianteira inclina-se para cima, e o torque de controle $T_c(t)$ é positivo quando tende a aumentar $\theta(t)$ ($T_d > T_t$). A força peso $\vec{P} = m\vec{g}$ atua no Centro de Massa (CM) sem gerar torque; o par dianteiro ($T_d = 2F_d$) gera torque $+L T_d$, o par traseiro ($T_t = 2F_t$) gera torque $-L T_t$, e a perturbação externa $T_{\text{pert}}(t)$ atua a partir de $t = 4\text{ s}$ (Figura~\ref{fig:dcl}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.72\textwidth]{figuras/fig01_diagrama_corpo_livre.png}
+  \caption{Diagrama de Corpo Livre (DCL) do drone quadricóptero no eixo de \emph{pitch}.}
+  \label{fig:dcl}
+\end{figure}
+
+\subsection{Item 2 --- Segunda Lei de Newton: Voo Estacionário e Equação Diferencial}
+\textbf{a) Empuxo em voo estacionário (hover):} Pela Segunda Lei de Newton na vertical ($\sum F_y = 0$),
+\begin{equation}
+  T_{\text{total}} = T_d + T_t = m g = 1{,}5 \times 9{,}81 = 14{,}715\text{ N}.
+\end{equation}
+Pela simetria sem rotação inicial ($\sum M_{\text{CM}} = 0 \implies T_{d,0} = T_{t,0}$), cada par gera $T_{d,0} = T_{t,0} = 7{,}3575\text{ N}$ e cada motor individual gera $F_{d,0} = F_{t,0} = 3{,}67875\text{ N}$ (dentro da faixa $0 \le F_i \le 8\text{ N}$).
+
+\textbf{b) Dinâmica rotacional no eixo de pitch:} Desprezando resistência aerodinâmica, acoplamentos e dinâmica interna dos motores ($\sum M_{\text{CM}} = I\ddot{\theta}$):
+\begin{equation}
+  I\,\ddot{\theta}(t) = T_c(t) + T_{\text{pert}}(t) \quad \Longrightarrow \quad 0{,}025\,\ddot{\theta}(t) = T_c(t) \iff \ddot{\theta}(t) = 40\,T_c(t) \quad (\text{para } T_{\text{pert}} = 0).
+\end{equation}
+
+\subsection{Item 3 --- Relação entre Diferença de Empuxo e Torque de Controle}
+Sendo $\Delta T(t) = T_d(t) - T_t(t)$ com $L = 0{,}20\text{ m}$ e dois motores por par ($T_d = 2F_d$, $T_t = 2F_t$):
+\begin{equation}
+  T_c(t) = L\,(T_d - T_t) = 0{,}20\,\Delta T(t) = 0{,}40\,(F_d - F_t).
+\end{equation}
+Mantendo o empuxo total igual ao peso ($T_d + T_t = 14{,}715\text{ N}$), tem-se $T_{d,t} = 7{,}3575 \pm 2{,}5\,T_c$ e, por motor individual, $F_{d,t} = 3{,}67875 \pm 1{,}25\,T_c$. Como $0 \le F_i \le 8\text{ N}$, o motor que reduz empuxo atinge $0\text{ N}$ antes de o outro atingir $8\text{ N}$, definindo o limite simétrico de saturação em hover:
+\begin{equation}
+  |T_{c,\max}| = \frac{3{,}67875}{1{,}25} = 2{,}943\text{ N}\cdot\text{m}.
+\end{equation}
+
+\subsection{Item 4 --- Função de Transferência da Planta $G(s) = \Theta(s)/T_c(s)$}
+Aplicando a Transformada de Laplace a $I\ddot{\theta}(t) = T_c(t)$ com condições iniciais nulas ($\theta(0) = 0$, $\dot{\theta}(0) = 0$):
+\begin{equation}
+  \boxed{G(s) = \frac{\Theta(s)}{T_c(s)} = \frac{1}{I s^2} = \frac{1}{0{,}025\,s^2} = \frac{40}{s^2}}
+\end{equation}
+
+\subsection{Item 5 --- Polos, Zeros, Classificação Dinâmica e Malha Aberta}
+A planta não possui zeros finitos e apresenta \textbf{polo duplo na origem} ($s_1 = s_2 = 0$), caracterizando um sistema de \textbf{2ª ordem, Tipo 2 (duplo integrador)}, com $\omega_n = 0$ e $\zeta$ indefinido. Em malha aberta é \textbf{instável no sentido BIBO}: um degrau de torque $T_c(s) = T_0/s$ produz $\Theta(s) = 40T_0/s^3 \implies \theta(t) = 20\,T_0\,t^2 \to \infty$ (crescimento parabólico ilimitado, Figura~\ref{fig:ma_p}a).
+
+\subsection{Item 6 --- Malha Fechada e Equação Característica com Controlador P}
+Com realimentação unitária negativa ($H(s) = 1$) e controlador proporcional $C(s) = K$:
+\begin{equation}
+  T(s) = \frac{C(s)G(s)}{1 + C(s)G(s)} = \frac{40K}{s^2 + 40K}, \qquad \Delta(s) = s^2 + 0\cdot s + 40K = 0.
+\end{equation}
+
+\subsection{Item 7 --- Critério de Routh-Hurwitz para o Controlador P}
+Para $\Delta(s) = s^2 + 0\cdot s + 40K = 0$, a tabela de Routh-Hurwitz resulta na primeira coluna $[s^2:\,1;\; s^1:\,0;\; s^0:\,40K]$. Para $K \le 0$, há polo no semiplano direito (SPD) ou polo duplo na origem (instável). Para $K > 0$, a linha $s^1$ é identicamente nula ($a_1 = 0$), indicando raízes puramente imaginárias $s_{1,2} = \pm j\sqrt{40K}$ (\textbf{marginalmente estável}). Portanto, \textbf{não existe nenhum valor ou faixa de $K$ que garanta estabilidade assintótica} apenas com controlador proporcional.
+
+\subsection{Item 8 --- Investigação de Resposta Não Oscilatória e Assintoticamente Estável}
+Uma resposta assintoticamente estável e não oscilatória exigiria raízes reais negativas ($\zeta \ge 1$). Comparando $s^2 + 0\cdot s + 40K$ com $s^2 + 2\zeta\omega_n s + \omega_n^2$, obtém-se $2\zeta\omega_n = 0 \implies \zeta = 0$ ($\forall K > 0$). Logo, \textbf{não existe nenhum $K$} que proporcione resposta não oscilatória e assintoticamente estável.
+
+\subsection{Item 9 --- Influência de $K$ sobre Polos, $\omega_n$ e Amortecimento $\zeta$}
+Para $K > 0$, os polos situam-se em $s_{1,2} = \pm j\sqrt{40K}$, com $\omega_n = \sqrt{40K}\text{ rad/s}$ e $\zeta = 0$ independente de $K$. Aumentar $K$ acelera a frequência das oscilações ($\omega_n \propto \sqrt{K}$), mas não introduz amortecimento: para referência de $10^\circ$, $\theta(t) = 10^\circ[1 - \cos(\omega_n t)]$ oscila perpetuamente entre $0^\circ$ e $20^\circ$ ($M_p = 100\%$, Figura~\ref{fig:ma_p}b).
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figuras/fig02_resposta_malha_aberta.png}
+    \caption{Polos e resposta parabólica em malha aberta.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figuras/fig03_malha_fechada_controlador_P.png}
+    \caption{Malha fechada com P: oscilação perpétua ($\zeta = 0$).}
+  \end{subfigure}
+  \caption{Análise dinâmica em malha aberta e em malha fechada com controlador proporcional.}
+  \label{fig:ma_p}
+\end{figure}
+
+\subsection{Item 10 --- Limitações do Controlador P e Necessidade de Outras Ações}
+Sem termo de amortecimento ($\zeta = 0$), o controlador P atua como uma mola torsional ideal sem atrito. Para deslocar os polos ao semiplano esquerdo (SPE) é indispensável a \textbf{ação derivativa ($K_D s$)}, proporcional à velocidade angular $\dot{\theta}$. Adicionalmente, para rejeitar com erro nulo o torque externo constante em $t = 4\text{ s}$, exige-se a \textbf{ação integral ($K_I/s$)} combinada à derivativa (\textbf{PID}), visto que a ação integral isolada (PI) torna o duplo integrador instável.
+
+% ==================== SECAO 2: ITENS 11 A 15 (LGR P) ====================
+\section{Lugar Geométrico das Raízes (LGR) com Controlador P (Itens 11 a 15)}
+
+\subsection{Itens 11 e 12 --- Traçado do LGR, Polos de Malha Aberta e Ramos}
+Para $L_P(s) = K\frac{40}{s^2}$, existem $n = 2$ polos em $s = 0$ e $m = 0$ zeros finitos. Pelas regras de Evans, os 2 ramos partem da origem com ângulos de assíntota $\theta_a = \pm 90^\circ$ e centroide $\sigma_a = 0$, percorrendo exclusivamente o \textbf{eixo imaginário $j\omega$} ($s = \pm j\sqrt{40K}$) para todo $K > 0$ (Figura~\ref{fig:lgr_p}a).
+
+\subsection{Item 13 --- Seleção de Três Valores Positivos de $K$ e Polos Correspondentes}
+A Tabela~\ref{tab:polos_p} resume os três valores positivos de $K$ selecionados e seus respectivos polos em malha fechada.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Polos de malha fechada, frequência natural e período para três ganhos positivos de $K$.}
+  \label{tab:polos_p}
+  \begin{tabular}{cccccc}
+    \toprule
+    Ganho $K$ & Polos de MF ($s_{1,2}$) & $\omega_n$ [rad/s] & $\zeta$ & Período $T$ [s] & Comportamento ($\theta_{\text{ref}} = 10^\circ$) \\
+    \midrule
+    $0{,}1$ & $\pm j\,2{,}000$ & $2{,}00$ & $0$ & $3{,}14$ & Oscilação contínua entre $0^\circ$ e $20^\circ$ \\
+    $0{,}4$ & $\pm j\,4{,}000$ & $4{,}00$ & $0$ & $1{,}57$ & Frequência dobrada; mesma amplitude ($0^\circ$--$20^\circ$) \\
+    $1{,}0$ & $\pm j\,6{,}325$ & $6{,}32$ & $0$ & $0{,}99$ & Oscilação rápida ($\approx 1\text{ Hz}$), sem amortecimento \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Itens 14 e 15 --- Relação Polos $\times$ Desempenho e Limitação do Ajuste de $K$}
+Os requisitos $t_s \le 2\text{ s}$ e $M_p \le 10\%$ definem a região desejada no SPE: $\sigma \le -2{,}00\text{ s}^{-1}$ e $\zeta \ge 0{,}591$ (região hachurada na Figura~\ref{fig:lgr_p}a). Como o LGR do controlador P permanece sobre $\sigma = 0$, sua interseção com a região desejada é vazia. Aumentar $K$ reduz o tempo da primeira subida ($t_r$ cai de $0{,}51\text{ s}$ para $0{,}16\text{ s}$), porém mantém $M_p = 100\%$ e $t_s$ inexistente (Figura~\ref{fig:lgr_p}b). Logo, \textbf{o ajuste exclusivo de $K$ não permite atender aos requisitos}.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figuras/fig04_lgr_controlador_P.png}
+    \caption{LGR da planta com P: ramos sobre o eixo $j\omega$.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figuras/fig05_resposta_degrau_P.png}
+    \caption{Resposta ao degrau de $10^\circ$ para $K = 0{,}1;\,0{,}4;\,1{,}0$.}
+  \end{subfigure}
+  \caption{LGR e resposta ao degrau com controlador proporcional.}
+  \label{fig:lgr_p}
+\end{figure}
+
+% ==================== SECAO 3: ITEM 16 + P E PI ====================
+\section{Requisitos (Item 16) e Controladores P e PI (Itens 17 a 24)}
+
+\subsection{Item 16 --- Requisitos de Desempenho da Manobra Angular ($0^\circ \to 10^\circ$)}
+Os seguintes requisitos orientam o projeto dos controladores P, PI, PD e PID:
+\begin{itemize}
+  \item \textbf{(a)} Tempo de subida ($10\%$ a $90\%$): $t_r \le 0{,}8\text{ s}$; \quad \textbf{(b)} Tempo de acomodação (faixa de $\pm 2\%$, $9{,}8^\circ$--$10{,}2^\circ$): $t_s \le 2{,}0\text{ s}$;
+  \item \textbf{(c)} Sobressinal máximo: $M_p \le 10\%$ ($\theta \le 11^\circ$); \quad \textbf{(d)} Erro em regime permanente: $e_{ss} \le 0{,}5^\circ$;
+  \item \textbf{(e)} Margem de fase: preferencialmente $\text{MF} \ge 45^\circ$; \quad \textbf{(f)} Perturbação ($+0{,}05\text{ N}\cdot\text{m}$ em $t = 4\text{ s}$): retorno à faixa de $\pm 2\%$ ($\pm 0{,}2^\circ$) em até $2\text{ s}$ e desvio final $\le 0{,}5^\circ$, respeitando empuxo $0\text{--}8\text{ N}$/motor ($|T_c| \le 2{,}943\text{ N}\cdot\text{m}$ em hover).
+\end{itemize}
+
+\subsection{Itens 17 e 18 --- Funções de Transferência e Ganhos (P e PI)}
+Para o \textbf{P}, $C_P(s) = K_P$ e $T_P(s) = \frac{40K_P}{s^2 + 40K_P}$ (avaliado em $K_P \in \{0{,}1;\,0{,}4;\,1{,}0\}$). Para o \textbf{PI}, $C_{PI}(s) = K_P + \frac{K_I}{s} = \frac{K_P s + K_I}{s}$, $L_{PI}(s) = \frac{40(K_P s + K_I)}{s^3}$ e a malha fechada de 3º grau é:
+\begin{equation}
+  T_{PI}(s) = \frac{40K_P s + 40K_I}{s^3 + 0\cdot s^2 + 40K_P s + 40K_I}.
+\end{equation}
+Foram avaliadas duas sintonias representativas: \textbf{PI-1} ($K_P = 0{,}4;\,K_I = 0{,}2$) e \textbf{PI-2} ($K_P = 1{,}0;\,K_I = 1{,}0$).
+
+\subsection{Itens 19 a 21 --- LGR, Resposta ao Degrau e Bode (P e PI)}
+No \textbf{P}, o Bode (Figura~\ref{fig:p_extra}a) mantém fase fixa em $-180^\circ$ ($\text{MF} = 0^\circ$; MG não aplicável). No \textbf{PI}, $L_{PI}(s)$ tem polo triplo em $s = 0$ e 1 zero em $-K_I/K_P$, com centroide $\sigma_a = +K_I/(2K_P) > 0$, levando \textbf{2 ramos para o SPD} a $\pm 60^\circ$ (Figura~\ref{fig:p_pi}b): os polos de MF situam-se em $+0{,}246 \pm j4{,}023$ e $-0{,}493$ (PI-1) e $+0{,}488 \pm j6{,}381$ e $-0{,}977$ (PI-2). No tempo (Figura~\ref{fig:pi_extra}a), o ângulo diverge exponencialmente ($87{,}9^\circ$ no PI-1; $1639^\circ$ no PI-2). Em Bode (Figura~\ref{fig:pi_extra}b), o integrador adiciona $-90^\circ$ aos $-180^\circ$ da planta, gerando \textbf{MF negativa} ($-7{,}10^\circ$ no PI-1 e $-8{,}93^\circ$ no PI-2).
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figuras/fig06_bode_P.png}
+    \caption{Bode do P: fase fixa em $-180^\circ$ ($\text{MF} = 0^\circ$).}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figuras/fig07_torque_empuxo_P.png}
+    \caption{Torque e empuxo do P (sem saturação).}
+  \end{subfigure}
+  \caption{Diagrama de Bode e esforço de controle do controlador P.}
+  \label{fig:p_extra}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figuras/fig08_perturbacao_P.png}
+    \caption{Perturbação no P: desloca centro da oscilação.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figuras/fig09_lgr_controlador_PI.png}
+    \caption{LGR do PI: dois ramos invadem o SPD.}
+  \end{subfigure}
+  \caption{Resposta à perturbação do controlador P e LGR do controlador PI.}
+  \label{fig:p_pi}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figuras/fig10_resposta_degrau_e_torque_PI.png}
+    \caption{Resposta divergente e saturação do PI.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figuras/fig11_bode_PI.png}
+    \caption{Bode do PI: fase inferior a $-180^\circ$ ($\text{MF} < 0^\circ$).}
+  \end{subfigure}
+  \caption{Comportamento temporal e resposta em frequência do controlador PI.}
+  \label{fig:pi_extra}
+\end{figure}
+
+\subsection{Itens 22 e 23 --- Torque, Empuxos e Perturbação (P e PI)}
+No \textbf{P}, o torque permanece abaixo de $0{,}274\text{ N}\cdot\text{m}$ sem saturar (Figura~\ref{fig:p_extra}b); diante do vento em $t = 4\text{ s}$ (Figura~\ref{fig:p_pi}a), o centro de oscilação desloca-se em $+T_{\text{pert}}/K_P$ (para $12{,}86^\circ$ em $K_P = 1{,}0$), mantendo oscilação perpétua. No \textbf{PI}, a divergência leva o PI-2 à saturação em $t = 5{,}87\text{ s}$ ($37{,}65\text{ N}\cdot\text{m}$ solicitados, cortados em $\pm 2{,}943\text{ N}\cdot\text{m}$); ademais, não cabe aplicar o Teorema do Valor Final à perturbação pois o sistema possui polos no SPD.
+
+\subsection{Item 24 --- Demonstração Matemática da Inviabilidade de P e PI}
+\textbf{Controlador P:} Em $\Delta_P(s) = s^2 + 0\cdot s + 40K_P = 0$, tem-se $\zeta = 0$ e $\text{Re}(s_{1,2}) = 0$ ($\forall K_P > 0$), resultando em $M_p = 100\%$, $\text{MF} = 0^\circ$ e ausência de acomodação.
+
+\textbf{Controlador PI:} Em $\Delta_{PI}(s) = s^3 + 0\cdot s^2 + 40K_P s + 40K_I = 0$, o coeficiente $a_2 = 0$ viola a condição necessária de Routh-Hurwitz (substituindo $0 \to \varepsilon^+$, a primeira coluna torna-se $[+,\; +,\; 40K_P - 40K_I/\varepsilon < 0,\; +]$, com \textbf{exatamente 2 trocas de sinal}). Pelas relações de Vieta, $r_1 + r_2 + r_3 = 0$ com $r_1 = -\alpha < 0$ implica $\text{Re}(r_{2,3}) = +\alpha/2 > 0$. Logo, o PI é \textbf{incondicionalmente instável} para quaisquer $K_P, K_I > 0$.
+
+% ==================== SECAO 4: CONTROLADOR PD ====================
+\section{Projeto e Análise do Controlador PD (Itens 16 a 24)}
+
+\subsection{Itens 17 e 18 --- Funções de Transferência e Sintonia de 2ª Ordem (PD)}
+Com $C_{PD}(s) = K_P + K_D s$ e $L_{PD}(s) = \frac{40(K_D s + K_P)}{s^2}$, a malha fechada cai numa equação de \textbf{2º grau exata}:
+\begin{equation}
+  T_{PD}(s) = \frac{40K_D s + 40K_P}{s^2 + 40K_D s + 40K_P}, \qquad \frac{\Theta(s)}{T_{\text{pert}}(s)} = \frac{40}{s^2 + 40K_D s + 40K_P}.
+\end{equation}
+O termo $40K_D s$ garante estabilidade assintótica para todo $K_P, K_D > 0$. Igualando $s^2 + 40K_D s + 40K_P = s^2 + 2\zeta\omega_n s + \omega_n^2$, os ganhos saem diretamente:
+\begin{equation}
+  K_P = \frac{\omega_n^2}{40}, \qquad K_D = \frac{2\zeta\omega_n}{40}.
+\end{equation}
+Para o projeto direto \textbf{PD-1} ($\zeta = 0{,}7$, $\omega_n = 4\text{ rad/s}$), tem-se $K_P = 0{,}40$ e $K_D = 0{,}14$, com estimativas $M_p = 4{,}6\%$, $t_s \approx 1{,}43\text{ s}$ e $t_r \approx 0{,}53\text{ s}$ (confirmadas no modelo realizável). Para reduzir o desvio de perturbação ($K_P \ge 5{,}73$) e compensar o zero em $-K_P/K_D$, evoluíram-se as configurações da Tabela~\ref{tab:pd}.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Configurações avaliadas do controlador PD (métricas temporais no modelo realizável).}
+  \label{tab:pd}
+  \begin{tabular}{lcccccccccc}
+    \toprule
+    Config. & $K_P$ & $K_D$ & $\omega_n$ & $\zeta$ & Polos de MF & $t_r$ [s] & $t_s$ [s] & $M_p$ [\%] & MF [$^\circ$] & Desv. Vento \\
+    \midrule
+    PD-1 & 0,40 & 0,14 & 4,00 & 0,70 & $-2{,}80 \pm j2{,}86$ & 0,532 & 1,490 & 4,60 & 65,2 & $7{,}162^\circ$ \\
+    PD-2 & 2,00 & 0,40 & 8,94 & 0,89 & $-8{,}00 \pm j4{,}00$ & 0,320 & 0,518 & 0,18 & 73,3 & $1{,}432^\circ$ \\
+    \textbf{PD-3} & \textbf{6,00} & \textbf{1,20} & \textbf{15,49} & \textbf{1,55} & $-42{,}33$ e $-5{,}67$ & \textbf{0,394} & \textbf{0,715} & \textbf{0,00} & \textbf{84,1} & $\mathbf{0{,}477^\circ}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Itens 19 a 21 --- LGR, Degrau e Bode (PD)}
+No \textbf{LGR} (Figura~\ref{fig:pd1}a), o zero em $-z = -K_P/K_D$ puxa os dois ramos em uma \textbf{circunferência no SPE} de centro $-z$ e raio $z$. Na resposta ao \textbf{degrau} (Figura~\ref{fig:pd1}b), o PD-3 realizável sobe sem sobressinal ($t_r = 0{,}394\text{ s}$, $t_s = 0{,}715\text{ s}$, $M_p = 0\%$, $e_{ss} = 0^\circ$ pois a planta é Tipo 2). Em \textbf{Bode} (Figura~\ref{fig:pd2}a), o avanço de fase do zero fornece $\text{MG} = \infty$ e $\text{MF}$ entre $65{,}2^\circ$ e $84{,}1^\circ$.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figuras/fig12_lgr_controlador_PD.png}
+    \caption{LGR do PD: circunferência contida no SPE.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figuras/fig13_resposta_degrau_PD.png}
+    \caption{Resposta ao degrau de $10^\circ$ (ideal vs.\ realizável).}
+  \end{subfigure}
+  \caption{LGR e resposta transitória do controlador PD.}
+  \label{fig:pd1}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figuras/fig14_bode_PD.png}
+    \caption{Bode do PD: $\text{MG} = \infty$ e $\text{MF} = 65^\circ$ a $84^\circ$.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figuras/fig15_torque_empuxo_PD.png}
+    \caption{Torque e empuxo do PD ($|T_c| \le 1{,}03\text{ N}\cdot\text{m}$ p/ $t>0$).}
+  \end{subfigure}
+  \caption{Diagrama de Bode e esforço de controle do controlador PD.}
+  \label{fig:pd2}
+\end{figure}
+
+\subsection{Itens 22 a 24 --- Torque, Perturbação e Prova da Limitação do PD}
+Para $t > 0$ (descontado o chute derivativo de 1 passo em $t = 0$, cortado em $2{,}943\text{ N}\cdot\text{m}$), o PD-3 utiliza no máximo $1{,}033\text{ N}\cdot\text{m}$ (35\% do limite, motores entre $2{,}39$ e $4{,}97\text{ N}$, Figura~\ref{fig:pd2}b). Entretanto, diante da perturbação constante $T_{\text{pert}}(s) = 0{,}05/s$, o Teorema do Valor Final prova a limitação estrutural do PD:
+\begin{equation}
+  \theta_{\text{pert}}(\infty) = \lim_{s \to 0} s \cdot \frac{40}{s^2 + 40K_D s + 40K_P}\cdot \frac{0{,}05}{s} = \frac{0{,}05}{K_P} \neq 0.
+\end{equation}
+No PD-3 ($K_P = 6$), o erro permanente vale $0{,}05/6\text{ rad} = \mathbf{0{,}477^\circ}$ (Figura~\ref{fig:pd_pert}), permanecendo \textbf{fora da faixa de recuperação de $\pm 0{,}2^\circ$}. Para entrar em $\pm 0{,}2^\circ$ seria exigido $K_P \ge 14{,}3$ (levando o torque a 88\% do limite). Logo, sem integrador o PD não rejeita perturbações constantes.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.62\textwidth]{figuras/fig16_perturbacao_PD.png}
+  \caption{Resposta do controlador PD à perturbação de $+0{,}05\text{ N}\cdot\text{m}$ em $t = 4\text{ s}$ (erro fixo de $0{,}48^\circ$ no PD-3).}
+  \label{fig:pd_pert}
+\end{figure}
+
+% ==================== SECAO 5: CONTROLADOR PID ====================
+\section{Projeto e Análise do Controlador PID (Itens 16 a 24)}
+
+\subsection{Itens 17 e 18 --- Funções de Transferência e Alocação de Polos de 3ª Ordem (PID)}
+Com $C_{PID}(s) = K_P + \frac{K_I}{s} + K_D s = \frac{K_D s^2 + K_P s + K_I}{s}$ e $L_{PID}(s) = \frac{40(K_D s^2 + K_P s + K_I)}{s^3}$, a malha fechada é de \textbf{3º grau}:
+\begin{equation}
+  T_{PID}(s) = \frac{40(K_D s^2 + K_P s + K_I)}{s^3 + 40K_D s^2 + 40K_P s + 40K_I}, \qquad \frac{\Theta(s)}{T_{\text{pert}}(s)} = \frac{40s}{s^3 + 40K_D s^2 + 40K_P s + 40K_I}.
+\end{equation}
+Por Routh-Hurwitz, a estabilidade exige $K_P, K_I, K_D > 0$ e \textbf{$K_I < 40 K_P K_D$}. Alocando os polos pelo polinômio desejado $(s^2 + 2\zeta\omega_n s + \omega_n^2)(s + p)$:
+\begin{equation}
+  K_D = \frac{2\zeta\omega_n + p}{40}, \qquad K_P = \frac{\omega_n^2 + 2\zeta\omega_n\,p}{40}, \qquad K_I = \frac{\omega_n^2\,p}{40}.
+\end{equation}
+Para a sintonia final \textbf{PID-3} ($\zeta = 2{,}4$, $\omega_n = 5$, $p = 12$), resulta $K_D = (24+12)/40 = \mathbf{0{,}900}$, $K_P = (25+24\cdot 12)/40 = \mathbf{7{,}825}$ e $K_I = (25\cdot 12)/40 = \mathbf{7{,}500}$ (Tabela~\ref{tab:pid}). Adota-se fator sobreamortecido ($\zeta = 2{,}4$) pois os dois zeros do PID amplificam o sobressinal: assim, o zero em $-1{,}097$ praticamente \textbf{cancela o polo lento em $-1{,}091$}, permitindo cumprir $M_p \le 10\%$ e $t_s \le 2\text{ s}$ simultaneamente.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Projetos PID avaliados por alocação de polos de 3ª ordem (modelo realizável).}
+  \label{tab:pid}
+  \begin{tabular}{lcccccccccc}
+    \toprule
+    Config. & $\zeta$ & $\omega_n$ & $p$ & $(K_P;\,K_I;\,K_D)$ & Polos de MF & $t_r$ [s] & $t_s$ [s] & $M_p$ [\%] & MF [$^\circ$] & Atende? \\
+    \midrule
+    PID-1 & 0,70 & 4 & 1 & $(0{,}540;\,0{,}400;\,0{,}165)$ & $-2{,}80\pm j2{,}86$; $-1{,}00$ & 0,375 & 3,196 & 24,55 & 63,8 & Não \\
+    PID-2 & 2,40 & 5 & 8 & $(5{,}425;\,5{,}000;\,0{,}800)$ & $-22{,}91$; $-8{,}00$; $-1{,}09$ & 0,203 & 2,211 & 10,07 & 78,2 & Não \\
+    \textbf{PID-3} & \textbf{2,40} & \textbf{5} & \textbf{12} & $\mathbf{(7{,}825;\,7{,}500;\,0{,}900)}$ & $-22{,}91$; $-12{,}00$; $-1{,}09$ & \textbf{0,161} & \textbf{1,904} & \textbf{8,71} & \textbf{76,6} & \textbf{Sim} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Itens 19 a 21 --- LGR, Degrau e Bode (PID)}
+No \textbf{LGR} (Figura~\ref{fig:pid1}a), abaixo do ganho crítico $k_{\text{crit}} = K_I/(40K_P K_D) = 0{,}0266$ ($-31{,}5\text{ dB}$) dois ramos entram no SPD, caracterizando \textbf{estabilidade condicional}; no ganho nominal todos os polos estão no SPE. No \textbf{degrau} (Figura~\ref{fig:pid1}b), as curvas linear e realizável coincidem ($t_r = 0{,}161\text{ s}$, $t_s = 1{,}904\text{ s}$, $M_p = 8{,}71\%$, $e_{ss} = 0{,}027^\circ$). Em \textbf{Bode} (Figura~\ref{fig:pid2}a), o PID-3 atinge $\text{MF} = \mathbf{76{,}6^\circ}$ em $\omega_{cg} = 36{,}78\text{ rad/s}$, com margem infinita para aumento de ganho e margem de \textbf{$31{,}5\text{ dB}$ para redução de ganho}.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figuras/fig17_lgr_controlador_PID.png}
+    \caption{LGR do PID: 3 polos no SPE (estab.\ condicional).}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figuras/fig18_resposta_degrau_PID.png}
+    \caption{Resposta ao degrau de $10^\circ$ com PID-1/2/3.}
+  \end{subfigure}
+  \caption{LGR e resposta ao degrau do controlador PID.}
+  \label{fig:pid1}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figuras/fig19_bode_PID.png}
+    \caption{Bode do PID: $\text{MF} = 76{,}6^\circ$ e margem de redução $31{,}5\text{ dB}$.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figuras/fig20_torque_empuxo_PID.png}
+    \caption{Torque e empuxo do PID-3 ($|T_c| \le 1{,}36\text{ N}\cdot\text{m}$ p/ $t>0$).}
+  \end{subfigure}
+  \caption{Diagrama de Bode e esforço de controle do controlador PID.}
+  \label{fig:pid2}
+\end{figure}
+
+\subsection{Itens 22 a 24 --- Torque, Rejeição da Perturbação e Compromissos (PID)}
+No instante $t = 0$, a derivada do erro de um degrau perfeito solicita um impulso de área $K_D\theta_{\text{ref}} = 0{,}157\text{ N}\cdot\text{m}\cdot\text{s}$ ($1572\text{ N}\cdot\text{m}$ para $\Delta t = 0{,}1\text{ ms}$; $158\text{ N}\cdot\text{m}$ para $\Delta t = 1\text{ ms}$ no simulador), cortado em $2{,}943\text{ N}\cdot\text{m}$ por 1 único passo. Para $t > 0$, o pico do PID-3 é de apenas \textbf{$1{,}355\text{ N}\cdot\text{m}$} (46\% do limite, Figura~\ref{fig:pid2}b). Diante do vento em $t = 4\text{ s}$ (Figura~\ref{fig:pid_pert}), o fator $s$ no numerador de $\Theta(s)/T_{\text{pert}}(s)$ garante \textbf{erro estacionário nulo} ($\lim_{s\to 0} = 0$): o desvio máximo é de $0{,}337^\circ$, retornando à faixa de $\pm 0{,}2^\circ$ em \textbf{$0{,}843\text{ s}$} e fechando em $0{,}001^\circ$ (motores em $3{,}62$ e $3{,}74\text{ N}$). Os compromissos são ganhos mais elevados, estabilidade condicional ($-31{,}5\text{ dB}$) e sensibilidade ao chute derivativo (eliminável via derivada na medida $-K_D\dot{\theta}$ ou filtro derivativo).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.62\textwidth]{figuras/fig21_perturbacao_PID.png}
+  \caption{Rejeição completa da perturbação de $+0{,}05\text{ N}\cdot\text{m}$ pelo PID-3 ($t_{\text{rec}} = 0{,}84\text{ s}$, erro final $0{,}001^\circ$).}
+  \label{fig:pid_pert}
+\end{figure}
+
+% ==================== SECAO 6: ITENS 25 A 28 ====================
+\section{Comparação dos Controladores e Conclusão (Itens 25 a 28)}
+
+\subsection{Item 25 --- Tabela Comparativa Geral}
+A Tabela~\ref{tab:comp} consolida todas as configurações avaliadas no mesmo modelo realizável (saturação $|T_c| \le 2{,}943\text{ N}\cdot\text{m}$, \emph{anti-windup} por \emph{clamping} e perturbação $+0{,}05\text{ N}\cdot\text{m}$ em $t = 4\text{ s}$).
+
+\begin{table}[H]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \caption{Tabela comparativa consolidada dos controladores P, PI, PD e PID (n.a.\ = não aplicável).}
+  \label{tab:comp}
+  \begin{tabular}{lccccccccccc}
+    \toprule
+    Controlador & $(K_P;\,K_I;\,K_D)$ & Estabilidade & $t_r$ [s] & $t_s$ [s] & $M_p$ [\%] & $e_{ss}$ [$^\circ$] & Desv.\ Vento & $t_{\text{rec}}$ [s] & MG & MF [$^\circ$] & $|T_c|_{\max}$* \\
+    \midrule
+    P (0,1) & $(0{,}1;\,0;\,0)$ & Marginal & 0,510$^\dagger$ & n.a. & 100 & n.a. & n.a. & n.a. & n.a. & 0,0 & 0,101 \\
+    P (0,4) & $(0{,}4;\,0;\,0)$ & Marginal & 0,255$^\dagger$ & n.a. & 100 & n.a. & n.a. & n.a. & n.a. & 0,0 & 0,076 \\
+    P (1,0) & $(1{,}0;\,0;\,0)$ & Marginal & 0,161$^\dagger$ & n.a. & 100 & n.a. & n.a. & n.a. & n.a. & 0,0 & 0,274 \\
+    PI-1 & $(0{,}4;\,0{,}2;\,0)$ & Instável & n.a. & n.a. & n.a. & n.a. & n.a. & n.a. & n.a. & $-7{,}1$ & 0,562 \\
+    PI-2 & $(1{,}0;\,1{,}0;\,0)$ & Instável & n.a. & n.a. & n.a. & n.a. & n.a. & n.a. & n.a. & $-8{,}9$ & 37,65 (sat.) \\
+    PD-1 & $(0{,}4;\,0;\,0{,}14)$ & Estável & 0,532 & 1,490 & 4,60 & 0,000 & $7{,}162^\circ$ & n.a. & $\infty$ & 65,2 & 0,068 \\
+    PD-2 & $(2{,}0;\,0;\,0{,}40)$ & Estável & 0,320 & 0,518 & 0,18 & 0,000 & $1{,}432^\circ$ & n.a. & $\infty$ & 73,3 & 0,344 \\
+    PD-3 & $(6{,}0;\,0;\,1{,}20)$ & Estável & 0,394 & 0,715 & 0,00 & 0,000 & $0{,}477^\circ$ & n.a. & $\infty$ & 84,1 & 1,033 \\
+    PID-1 & $(0{,}54;\,0{,}40;\,0{,}165)$ & Estável & 0,375 & 3,196 & 24,55 & 0,116 & $0{,}025^\circ$ & 3,926 & $\infty^{**}$ & 63,8 & 0,092 \\
+    PID-2 & $(5{,}425;\,5{,}0;\,0{,}80)$ & Estável & 0,203 & 2,211 & 10,07 & 0,038 & $0{,}001^\circ$ & 1,257 & $\infty^{**}$ & 78,2 & 0,937 \\
+    \textbf{PID-3} & $\mathbf{(7{,}825;\,7{,}5;\,0{,}90)}$ & \textbf{Estável} & \textbf{0,161} & \textbf{1,904} & \textbf{8,71} & \textbf{0,027} & $\mathbf{0{,}001^\circ}$ & \textbf{0,843} & $\mathbf{\infty^{**}}$ & \textbf{76,6} & \textbf{1,355} \\
+    \bottomrule
+  \end{tabular}
+  \\[3pt]
+  \raggedright\scriptsize *Torque máximo [N$\cdot$m] para $t > 0$ (sem chute de 1 passo em $t = 0$). $^\dagger$Primeira subida de oscilação pura. $^{**}$MG $= \infty$ para aumento; PID-3 possui margem de redução de $31{,}5\text{ dB}$. Apenas o \textbf{PID-3} atende a todos os requisitos.
+\end{table}
+
+\subsection{Itens 26 e 27 --- Gráfico Único das Respostas e Análise Diante da Perturbação}
+As Figuras~\ref{fig:comp_final}a e~\ref{fig:comp_final}b confrontam diretamente os representantes de cada família (P $K=1$, PI-1, PD-3 e PID-3). Em regime com vento ($I\ddot{\theta} = T_c + T_{\text{pert}} = 0$), todo controlador estável entrega $T_c = -0{,}05\text{ N}\cdot\text{m}$; porém o \textbf{PD-3} só consegue gerar esse torque mantendo um erro fixo ($-0{,}477^\circ$), enquanto o \textbf{PID-3} acumula a parcela integral até anular completamente o erro em $0{,}84\text{ s}$.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.49\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figuras/fig22_comparacao_respostas.png}
+    \caption{Item 26 --- Respostas temporais comparadas.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figuras/fig23_comparacao_perturbacao.png}
+    \caption{Item 27 --- Rejeição à perturbação: PD-3 $\times$ PID-3.}
+  \end{subfigure}
+  \caption{Comparação final das respostas temporais e da rejeição à perturbação em $t = 4\text{ s}$.}
+  \label{fig:comp_final}
+\end{figure}
+
+\subsection{Item 28 --- Conclusão}
+\begin{itemize}
+  \item \textbf{Atendimento aos requisitos:} somente o \textbf{PID-3} ($K_P = 7{,}825$, $K_I = 7{,}500$, $K_D = 0{,}900$) cumpre integralmente todos os critérios do Tema 1, sendo o controlador adotado no simulador gráfico de LTC.
+  \item \textbf{Limitações estruturais no duplo integrador $40/s^2$:} o \textbf{P} carece de amortecimento ($\zeta = 0$); o \textbf{PI} falha no critério de Routh-Hurwitz (ausência de $s^2$) e é incondicionalmente instável; o \textbf{PD} estabiliza e acomoda rapidamente ($t_s = 0{,}72\text{ s}$, $M_p = 0\%$), mas não zera perturbações constantes; o \textbf{PID} resolve todos os requisitos ao custo de estabilidade condicional ($-31{,}5\text{ dB}$) e do chute derivativo inicial (limitado pela saturação).
+  \item \textbf{Melhor compromisso e trabalhos futuros:} o \textbf{PID-3} oferece o melhor equilíbrio entre estabilidade ($\text{MF} = 76{,}6^\circ$), rapidez ($t_r = 0{,}16\text{ s}$, $t_s = 1{,}90\text{ s}$), precisão ($e_{ss} = 0{,}027^\circ$), rejeição do vento ($0{,}84\text{ s}$, erro final $0{,}001^\circ$) e viabilidade física ($|T_c| \le 1{,}36\text{ N}\cdot\text{m}$, 46\% do limite). Como trabalhos futuros, recomenda-se usar derivada sobre a medida ($-K_D\dot{\theta}$) ou filtro derivativo (eliminando o chute em $t = 0$) e incorporar a dinâmica elétrica dos motores.
+\end{itemize}
+
+% ==================== APENDICE: CODIGOS PYTHON ====================
+\appendix
+\section{Códigos de Simulação em Python e Reprodução}
+
+Todos os scripts completos de análise, geração de figuras (\texttt{fig01}--\texttt{fig23}), resultados em JSON e simulador gráfico encontram-se no repositório oficial (\texttt{github.com/joaovitor3105/tc-ltc-drone-quadricoptero}) e acompanham digitalmente esta entrega (Tabela~\ref{tab:scripts}).
+
+\begin{table}[H]
+  \centering
+  \scriptsize
+  \caption{Scripts Python desenvolvidos para simulação, análise e geração das figuras.}
+  \label{tab:scripts}
+  \begin{tabular}{lll}
+    \toprule
+    Script & Escopo & Saídas \\
+    \midrule
+    \texttt{simulador/parametros.py} & Parâmetros físicos, limites ($0$--$8\text{ N}$) e metas & Constantes globais \\
+    \texttt{simulador/modelo.py} & Backend físico: EDO, PID, saturação e anti-windup & Trajetórias + GUI LTC \\
+    \texttt{teoria/itens\_01\_a\_10\_modelagem\_e\_controlador\_P.py} & Seção 1 --- Modelagem, $G(s)$ e malha fechada P & \texttt{fig01}--\texttt{fig03} \\
+    \texttt{teoria/itens\_11\_a\_24\_controladores\_P\_e\_PI.py} & Seções 2--3 --- LGR do P e análise P/PI & \texttt{fig04}--\texttt{fig11}, JSON \\
+    \texttt{teoria/itens\_16\_a\_24\_controlador\_PD.py} & Seção 4 --- Projeto e análise do PD & \texttt{fig12}--\texttt{fig16}, JSON \\
+    \texttt{teoria/itens\_16\_a\_24\_controlador\_PID.py} & Seção 5 --- Projeto e análise do PID & \texttt{fig17}--\texttt{fig21}, JSON \\
+    \texttt{teoria/itens\_25\_a\_28\_comparacao\_final.py} & Seção 6 --- Comparação final e perturbação & \texttt{fig22}--\texttt{fig23}, JSON \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+O núcleo matemático da simulação realizável (modelo físico, controle PID-3, saturação simétrica em $\pm 2{,}943\text{ N}\cdot\text{m}$ e \emph{anti-windup} por \emph{clamping}) é apresentado abaixo:
+
+\begin{lstlisting}[style=pythonstyle]
+# Parametros fisicos (simulador/parametros.py)
+MASSA_KG, INERCIA_PITCH, GRAVIDADE, BRACO_MOTOR_M = 1.50, 0.025, 9.81, 0.20
+EMPUXO_PAR_HOVER_N = (MASSA_KG * GRAVIDADE) / 2.0            # 7.3575 N/par (3.67875 N/motor)
+TORQUE_MAX_HOVER_NM = 2.0 * BRACO_MOTOR_M * EMPUXO_PAR_HOVER_N  # +-2.943 N*m
+
+# Sintonia final PID-3 por alocacao de 3a ordem (teoria/itens_16_a_24_controlador_PID.py)
+zeta, wn, p = 2.4, 5.0, 12.0
+K_D = (2 * zeta * wn + p) / 40.0                              # 0.900 N*m*s/rad
+K_P = (wn**2 + 2 * zeta * wn * p) / 40.0                      # 7.825 N*m/rad
+K_I = (wn**2 * p) / 40.0                                      # 7.500 N*m/(rad*s)
+
+def passo_simulacao(theta, omega, integral, t, theta_ref, dt=1e-3):
+    erro = theta_ref - theta
+    derivada = (erro / dt) if t < 1e-9 else (-omega)          # Chute derivativo apenas em t = 0
+    integ_cand = integral + erro * dt
+    tc_sol = K_P * erro + K_I * integ_cand + K_D * derivada
+
+    # Distribuicao diferencial e saturacao fisica dos motores (0 a 8 N/motor)
+    tc_sat = max(-TORQUE_MAX_HOVER_NM, min(TORQUE_MAX_HOVER_NM, tc_sol))
+    delta_par = tc_sat / (2.0 * BRACO_MOTOR_M)
+    fd_motor = max(0.0, min(8.0, (EMPUXO_PAR_HOVER_N + delta_par) / 2.0))
+    ft_motor = max(0.0, min(8.0, (EMPUXO_PAR_HOVER_N - delta_par) / 2.0))
+    tc_efetivo = BRACO_MOTOR_M * (2.0 * fd_motor - 2.0 * ft_motor)
+
+    # Anti-windup por clamping (congela integrador se saturado no mesmo sentido do erro)
+    if not ((tc_sol > TORQUE_MAX_HOVER_NM and erro > 0) or (tc_sol < -TORQUE_MAX_HOVER_NM and erro < 0)):
+        integral = integ_cand
+
+    # Dinamica rotacional (I * theta'' = Tc + T_pert) e integracao cinematica no subpasso
+    t_pert = 0.05 if t >= 4.0 else 0.0
+    alpha = (tc_efetivo + t_pert) / INERCIA_PITCH
+    theta_novo = theta + omega * dt + 0.5 * alpha * (dt ** 2)
+    omega_novo = omega + alpha * dt
+    return theta_novo, omega_novo, integral, tc_sol, tc_efetivo, fd_motor, ft_motor
+\end{lstlisting}
+
+\end{document}
